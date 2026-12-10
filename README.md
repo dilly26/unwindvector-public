@@ -1,11 +1,23 @@
 # UnwindVector
 
-UnwindVector is a Solana market research and trading-rehearsal application under development. It uses CoinGecko market data and Solana blockchain information to help users explore liquidity and review potential trading outcomes.
+UnwindVector brings live cryptocurrency prices, Solana token trading and liquidity planning into one app.
 
-The application source is maintained privately. A public demo link, product screenshots, setup details and competition evidence will be added when the deployment is ready. The product currently includes a synthetic practice scenario and live-market integration when configured. Trading outcomes and yield are never guaranteed.
+## Explore coins
 
-## CoinGecko and Solana
+Open **Coin explorer** to browse live CoinGecko markets or search by coin name or ticker. Pick a currency, open a coin and move across its chart to inspect past prices. Use the star to save a coin to your watchlist.
 
-CoinGecko supplies token and pool market data. Solana RPC provides on-chain pool and wallet information for supported rehearsals. Sources and timestamps are shown in the application.
+## Trade on Solana
 
-This public repository contains project information. Competition submission requirements should be checked against the final public material.
+Open **Trading terminal**, choose the tokens you want to pay and receive, and enter your amount. **Paper trading** lets you check a Jupiter quote, fees and minimum output first. Where **Live swap** is enabled, connect your Solana wallet, review the order and approve it in your wallet. Jupiter needs an available route for the selected pair and amount.
+
+## Provide liquidity
+
+Open **Liquidity pools** to explore Raydium pools or filter by your selected trading pair. Compare liquidity, swap fees and the portion of those fees allocated to LPs. Connect a wallet to check your LP position. Use **Add liquidity on Raydium** or **Manage or withdraw on Raydium** to make changes with your wallet. Your share of eligible trading fees is reflected in what your LP tokens redeem.
+
+## Preview an exit
+
+Open **Unwind Preview** and choose **Liquidity provider** to see what a redemption releases or **Treasury** to compare how much cash you could raise under normal and stressed pool conditions. Try **Load worked example** to see a result before entering your own amounts.
+
+## Check wallet activity
+
+Connect your wallet, then select **Watch wallet activity**. Open a transaction in Solana Explorer to review its on-chain status.

@@ -24,4 +24,4 @@ Connect your wallet, then select **Watch wallet activity**. Open a transaction i
 
 ## Run or deploy
 
-Use Node.js 24. Run `npm ci` and `npm run dev`, then open [localhost:3000](http://localhost:3000). See the [full user guide](USER_GUIDE.md), [Mumbai VM selection plan](deploy/deployment-plan.md), and [cloud deployment runbook](deploy/README.md).
+Use Node.js 24. Run `npm ci` and `npm run dev`, then open [localhost:3000](http://localhost:3000). See the [full user guide](USER_GUIDE.md), and [cloud deployment runbook](deploy/README.md).

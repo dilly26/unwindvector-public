@@ -117,7 +117,7 @@ test("market discovery selects the identified pool", async ({ page }) => {
 	await page.getByRole("button",{name:"Load markets"}).click();
 	await expect(page.getByText("TOKEN / USDC")).toBeVisible();
 	await page.getByRole("button",{name:"Select",exact:true}).click();
-	await expect(page.getByLabel("Raydium CPMM pool address")).toHaveValue("example-pool");
+	await expect(page.getByLabel("Solana liquidity pool")).toHaveValue("example-pool");
 });
 test("configured market data refreshes and labels the last check", async ({page}) => {
 	await page.clock.install();

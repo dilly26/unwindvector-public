@@ -328,7 +328,7 @@ export default function Home() {
 							{mode === "live" && (
 								<div className="live">
 									<label>
-										Raydium CPMM pool address
+										Solana liquidity pool
 										<input
 											value={pool}
 											onChange={(e) => {
@@ -377,7 +377,7 @@ export default function Home() {
 											</button>
 										))}
 										<label>
-											Public wallet address
+											Solana Wallet
 											<input
 												value={wallet}
 												onChange={(e) => {

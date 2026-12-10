@@ -1,0 +1,47 @@
+{
+	"dependencies": {
+		"@aws-sdk/client-kms": "3.1187.0",
+		"@aws-sdk/credential-providers": "3.1187.0",
+		"@biomejs/biome": "2.6.10",
+		"@noble/curves": "2.5.0",
+		"@playwright/test": "1.65.2",
+		"@react-three/fiber": "9.8.2",
+		"@types/node": "26.6.11",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@types/three": "0.187.0",
+		"@vercel/oidc": "5.0.2",
+		"@wallet-standard/app": "1.1.1",
+		"bs58": "6.0.0",
+		"next": "16.5.1",
+		"postgres": "4.2.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"sharp": "0.35.6",
+		"three": "0.187.0",
+		"typescript": "7.0.2"
+	},
+	"name": "unwindvector",
+	"version": "1.0.0",
+	"private": true,
+	"engines": {
+		"node": "24.x"
+	},
+	"scripts": {
+		"verify:coingecko": "node --env-file-if-exists=.env.local scripts/coingecko.mjs",
+		"verify:pool": "node --env-file-if-exists=.env.local scripts/pool.ts",
+		"dev": "next dev --webpack",
+		"build": "next build --webpack",
+		"start": "next start",
+		"test": "node --experimental-strip-types --test tests/*.test.ts",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome lint app lib",
+		"test:e2e": "node scripts/browser.mjs",
+		"db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+		"verify:live": "node --env-file-if-exists=.env.local scripts/live.mjs",
+		"verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e"
+	},
+	"devDependencies": {
+		"@electric-sql/pglite": "0.6.3"
+	}
+}

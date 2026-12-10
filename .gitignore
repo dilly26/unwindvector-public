@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.next-audit/
+.env*
+*.env
+*.env.*
+!.env.example
+*.pem
+*.key
+tsconfig.tsbuildinfo
+test-results/
+playwright-report/
+.vercel/
+*.log

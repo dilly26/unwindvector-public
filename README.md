@@ -21,3 +21,7 @@ Open **Unwind Preview** and choose **Liquidity provider** to see what a redempti
 ## Check wallet activity
 
 Connect your wallet, then select **Watch wallet activity**. Open a transaction in Solana Explorer to review its on-chain status.
+
+## Run or deploy
+
+Use Node.js 24. Run `npm ci` and `npm run dev`, then open [localhost:3000](http://localhost:3000). See the [full user guide](USER_GUIDE.md), [Mumbai VM selection plan](deploy/deployment-plan.md), and [cloud deployment runbook](deploy/README.md).

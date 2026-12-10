@@ -1,0 +1,18 @@
+{
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "none",
+			"correctness": {
+				"noUnreachable": "error",
+				"noInvalidUseBeforeDeclaration": "error",
+				"useJsxKeyInIterable": "error"
+			},
+			"suspicious": {
+				"noDuplicateObjectKeys": "error",
+				"noDoubleEquals": "off",
+				"noDebugger": "error"
+			}
+		}
+	}
+}

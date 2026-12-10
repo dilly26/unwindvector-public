@@ -1,0 +1,27 @@
+name: unwindvector
+services:
+  app:
+    extends:
+      file: ./deploy/app.yaml
+      service: app
+  proxy:
+    image: ${CADDY_IMAGE:?Set CADDY_IMAGE to the reviewed Caddy digest}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  caddy_data:
+  caddy_config:

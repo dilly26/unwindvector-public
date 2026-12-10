@@ -1,0 +1,41 @@
+.terminal{max-width:1320px}.terminal-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:52px 0 28px}.terminal-heading h1{font:500 clamp(42px,5vw,68px)/1 Georgia,serif;letter-spacing:-2px;margin:0}.terminal-heading p:not(.eyebrow){color:#4d5650}.trade-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.market-overview,.ticket,.opportunity{background:#fff;border:1px solid #c8d0c8;border-radius:12px;padding:25px}.market-overview h2{font-size:38px}.market-note{margin:35px 0;background:#e7f3eb;padding:22px;border-radius:8px;max-width:520px}.market-note p{margin-bottom:0}.trade-source{font-size:13px;margin-top:45px;color:#4d5650}.trade-tabs{display:flex;gap:10px;margin-bottom:18px}.trade-tabs button{flex:1;background:white;color:#294b39}.trade-tabs button[aria-pressed=true]{background:#294b39;color:white}.ticket form{border:0;padding:0;margin:0}.ticket form label{margin:15px 0}.ticket label span{float:right}.ticket form button{width:100%}.ticket form p,.quote p{font-size:14px;color:#4d5650}.quote{border-top:1px solid #c8d0c8;padding-top:18px}.quote h3{font:500 30px Georgia}.terminal #opportunities{padding:48px 0}.opportunity{max-width:580px}.opportunity h3{margin:0}@media(max-width:720px){.terminal-heading{align-items:flex-start;flex-direction:column}.trade-layout{grid-template-columns:1fr}header .brand{font-size:19px}header button{font-size:12px;padding:8px}}
+.terminal .trade-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.terminal .ticket, .terminal .market-overview { min-width: 0; }
+.trade-header nav { gap: 18px; }
+.trade-wallet, .trade-wallet label { display: flex; align-items: center; gap: 8px; }
+.trade-wallet select { max-width: 130px; padding: 6px 8px; }
+.terminal .trade-section { margin: 20px 0 0; padding: clamp(16px, 3vw, 26px); background: #fff; border: 1px solid #c8d0c8; border-radius: 12px; }
+.trade-section th, .trade-section td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trade-section th[scope="row"] { text-align: left; }
+.trade-section table button { padding: 5px 10px; }
+.liquidity-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.liquidity-controls .light { padding: 7px 12px; }
+.lp-review { background: #edf4ec; border-radius: 9px; margin: 16px 0 0; padding: 16px; }
+.lp-position { margin-top: 15px; }
+.lp-metrics { display: flex; flex-wrap: wrap; gap: 12px 25px; }
+.lp-metrics dt { color: #42564a; font-size: 13px; }
+.lp-metrics dd { font-weight: 650; margin: 0; }
+.terminal .market-note { display: flex; flex-wrap: wrap; gap: 14px; margin: 24px 0; }
+.terminal .trade-source { margin-top: 22px; }
+.trade-help, .token-status { color: #46574b; font-size: 14px; }
+.pair-picker { display: grid; gap: 5px; }
+.pair-token { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.pair-flip { justify-self: center; padding: 4px 12px; font-size: 19px; line-height: 1.4; }
+.token-picker { border: 1px solid #d3dfd3; border-radius: 8px; padding: 12px; margin-top: 5px; }
+.token-picker .token-search { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.token-picker .token-search label { flex: 1 1 180px; margin: 0; }
+.token-picker .token-search button { width: auto; }
+.token-picker ul { list-style: none; margin: 10px 0 0; padding: 0; max-height: 250px; overflow: auto; }
+.token-picker li + li { border-top: 1px solid #e4ebe4; }
+.token-option { width: 100%; display: flex; flex-wrap: wrap; gap: 3px 10px; justify-content: space-between; align-items: center; text-align: left; border-color: transparent; background: #fff; color: #244632; }
+.token-option[aria-current] { background: #edf5ea; }
+.token-option:disabled, .trade-tabs button:disabled, .trade-wallet button:disabled { cursor: default; }
+.terminal .swap-form { margin: 18px 0; }
+@media (max-width: 740px) {
+	.terminal .trade-layout { grid-template-columns: minmax(0, 1fr); }
+	.terminal .ticket { grid-row: 1; }
+	.terminal .ticket, .terminal .market-overview { padding: 16px; }
+	.trade-header { flex-wrap: wrap; justify-content: space-between; }
+	.trade-header nav { display: flex; flex-wrap: wrap; margin: 0; order: 2; width: 100%; }
+	.trade-wallet { flex-wrap: wrap; }
+}

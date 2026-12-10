@@ -1,0 +1,18 @@
+{
+    servers {
+        timeouts {
+            read_header 5s
+            read_body 10s
+            idle 30s
+        }
+    }
+}
+
+{$SITE_DOMAIN} {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000"
+    request_body /api/* {
+        max_size 64KiB
+    }
+    reverse_proxy app:3000
+}

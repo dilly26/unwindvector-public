@@ -1,0 +1,8 @@
+name: unwindvector
+services:
+  app:
+    extends:
+      file: ./app.yaml
+      service: app
+    ports:
+      - "127.0.0.1:${APP_LOOPBACK_PORT:-3101}:3000"

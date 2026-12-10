@@ -1,0 +1,8 @@
+unwindvector.example.com {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000"
+    request_body /api/* {
+        max_size 64KiB
+    }
+    reverse_proxy 127.0.0.1:3101
+}

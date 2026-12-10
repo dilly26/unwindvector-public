@@ -1,0 +1,17 @@
+services:
+  app:
+    image: ${APP_IMAGE:?Set APP_IMAGE to the reviewed UnwindVector release}
+    pull_policy: never
+    restart: unless-stopped
+    env_file: ${RUNTIME_ENV_FILE:-/etc/unwindvector/runtime.env}
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}

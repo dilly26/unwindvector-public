@@ -328,19 +328,23 @@ export default function Home() {
 							{mode === "live" && (
 								<div className="live">
 									<label>
-										Solana liquidity pool
+										Solana Wallet
 										<input
-											value={pool}
+											value={wallet}
 											onChange={(e) => {
-												P(e.target.value);
-												reset();
+												W(e.target.value);
+												O(null);
 											}}
 										/>
 									</label>
 									<details>
 										<summary>
-											Find a pool by mint or read wallet holdings
+											Choose a pool for the preview
 										</summary>
+										<label>
+											Solana liquidity pool
+											<input value={pool} onChange={(e) => { P(e.target.value); reset(); }} />
+										</label>
 										<label>
 											Solana token mint
 											<input
@@ -376,22 +380,13 @@ export default function Home() {
 												{v.name} · {v.address}
 											</button>
 										))}
-										<label>
-											Solana Wallet
-											<input
-												value={wallet}
-												onChange={(e) => {
-													W(e.target.value);
-													O(null);
-												}}
-											/>
-										</label>
+									</details>
 										<button
 											type="button"
 											onClick={() =>
 												work(async () => {
 													const v = await api("wallets/read", {
-														owner: wallet,
+														owner: wallet.trim(),
 														pool,
 													});
 													O(v);
@@ -400,7 +395,6 @@ export default function Home() {
 										>
 											Read holdings
 										</button>
-									</details>
 									{obs && <div className="position-wallet">
 										<div><strong>Wallet balances</strong>
 											<p>{human(obs.token, obs.tokenDecimals)} tokens · {human(obs.lp, obs.lpDecimals)} LP units · {human(obs.cash, 6)} USDC</p>

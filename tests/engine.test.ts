@@ -72,3 +72,29 @@ test("USD haircut and cash buffer affect final threshold", () => {
 	assert.equal(r.net, "183615384");
 	assert.ok(r.delta! < -12);
 });
+
+test("reference value exposes exact inputs and the sale cap accepts the boundary", () => {
+	const pool = { ...practice, x: 3n, y: 4n, tokenUsd: 2 };
+	const policy = { ...defaults, lp: "0", burn: "0", floor: "0", token: "1", cap: 5000 };
+	const receipt = replay(pool, policy, false);
+	assert.equal(receipt.calculation.tokenSoldAtomic, "1");
+	assert.equal(receipt.calculation.tradeFeeTokenAtomic, "0");
+	assert.equal(receipt.calculation.saleProceedsUsdcAtomic, "1");
+	const reference = receipt.calculation.referenceUsdcAtomic!;
+	assert.equal(BigInt(reference.numerator), 2n * BigInt(reference.denominator));
+	assert.equal(receipt.cost, 5000);
+	assert.equal(receipt.verdict, "Conditions met");
+	assert.equal(replay(pool, { ...policy, cap: 4999 }, false).verdict, "Cost cap exceeded");
+});
+
+test("a one-atomic-unit difference survives large sale and dollar floor comparisons", () => {
+	const quantity = 9007199254740993n;
+	const policy = { ...defaults, lp: "0", burn: "0", floor: "0" };
+	const sale = replay({ ...practice, x: 1n, y: quantity }, { ...policy, token: String(quantity), cap: 0 }, false);
+	assert.equal(sale.cash, String(quantity - 1n));
+	assert.equal(sale.verdict, "Cost cap exceeded");
+	assert.ok(sale.cost! > 0);
+	const target = replay(practice, { ...policy, cash: String(quantity - 1n), floor: String(quantity), usdFloor: true }, false);
+	assert.equal(target.delta, -0.000001);
+	assert.equal(target.verdict, "Below cash floor");
+});

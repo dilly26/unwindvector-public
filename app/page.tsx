@@ -66,7 +66,8 @@ export default function Home() {
 		[scene, Scene] = useState(false);
 	const [trending, setTrending] = useState<any[]>([]);
 	const [marketError, setMarketError] = useState("");
-	const [marketsEnabled, setMarketsEnabled] = useState(false);
+	const [marketsEnabled, setMarketsEnabled] = useState<boolean | null>(null);
+	const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean | null>(null);
 	const [marketChecked, setMarketChecked] = useState<Date | null>(null);
 	const panel = useRef<HTMLElement>(null),
 		out = useRef<HTMLDivElement>(null);
@@ -82,8 +83,12 @@ export default function Home() {
 				if (!linkedPool) P(v.pool);
 				S(v.saving);
 				setMarketsEnabled(v.marketsEnabled === true);
+				setLivePreviewEnabled((v.livePreviewEnabled ?? v.marketsEnabled) === true);
 			})
-			.catch(() => {});
+			.catch(() => {
+				setMarketsEnabled(false);
+				setMarketError("Could not check live pool availability.");
+			});
 	}, []);
 	useEffect(() => {
 		if (!marketsEnabled) return;
@@ -95,8 +100,8 @@ export default function Home() {
 			try {
 				const rows = await api("markets/trending");
 				if (active) { setTrending(rows); setMarketChecked(new Date()); setMarketError(""); }
-			} catch {
-				if (active) setMarketError("Market refresh failed. The values below are from the last successful check.");
+			} catch (error) {
+				if (active) setMarketError(error instanceof Error ? error.message : "Market refresh failed.");
 			} finally { pending = false; }
 		}
 		void refresh();
@@ -248,13 +253,15 @@ export default function Home() {
 				<section aria-labelledby="markets-heading">
 					<div className="sectionhead">
 						<div><p className="eyebrow">SOLANA MARKETS</p><h2 id="markets-heading">Explore live pools</h2></div>
-						<button className="light" onClick={async () => {
+						{marketsEnabled && <button className="light" onClick={async () => {
 							setMarketError("");
 							try { setTrending(await api("markets/trending")); setMarketChecked(new Date()); }
 							catch (error) { setMarketError((error instanceof Error ? error.message : "Market data unavailable") + (trending.length ? " Previously shown values may be outdated." : "")); }
-						}}>{trending.length ? "Refresh prices" : "Load markets"}</button>
+						}}>{trending.length ? "Refresh prices" : "Load markets"}</button>}
 					</div>
-					<p>Discover trending Solana pools. Prices, 24-hour change, volume and reported reserves are supplied by CoinGecko. Select a pool to check whether it is supported.</p>
+					{marketsEnabled === null && <p role="status">Checking access to live pools…</p>}
+					{marketsEnabled === false && <p>{marketError ? "Browse live markets using " : "CoinGecko pool discovery is disabled on this server. Browse live markets using "}<a href="/coins">Coin Explorer</a> or the <a href="/trade#liquidity">Raydium pool directory</a>.</p>}
+					{marketsEnabled && <p>Discover trending Solana pools. Prices, 24-hour change, volume and reported reserves are supplied by CoinGecko. Select a pool to check whether it is supported.</p>}
 					{marketChecked && <p>Last checked {marketChecked.toLocaleTimeString()}{marketsEnabled ? " · Refreshes every 60 seconds while this page is open" : ""}. Prices may change between updates.</p>}
 					{marketError && <p role="alert" className="error">{marketError}</p>}
 					{trending.length > 0 && <><div className="scroll"><table><thead><tr><th>Pool</th><th>Base price USD</th><th>24h change</th><th>24h volume USD</th><th>Reported reserves USD</th><th>24h buys / sells</th><th>Action</th></tr></thead><tbody>{trending.map(m => <tr key={m.address}><td>{m.name}</td><td>{m.priceUsd ?? "Unavailable"}</td><td>{m.change24h == null ? "Unavailable" : m.change24h + "%"}</td><td>{m.volume24hUsd == null ? "Unavailable" : fmt(Number(m.volume24hUsd))}</td><td>{m.reserveUsd == null ? "Unavailable" : fmt(Number(m.reserveUsd))}</td><td>{m.buys24h == null || m.sells24h == null ? "Unavailable" : m.buys24h + " / " + m.sells24h}</td><td><button onClick={() => { reset(); P(m.address); M("live"); panel.current?.scrollIntoView(); }}>Select</button></td></tr>)}</tbody></table></div><p>Data by <a href="https://www.coingecko.com/">CoinGecko</a>. Values are market context and may change.</p></>}
@@ -327,6 +334,7 @@ export default function Home() {
 							</div>}
 							{mode === "live" && (
 								<div className="live">
+									{livePreviewEnabled === false && <p>Live Unwind Preview needs a configured Solana RPC, CoinGecko Pro and Postgres. Choose <button type="button" className="light" onClick={() => open("practice")}>Practice example</button> to run a preview here.</p>}
 									<label>
 										Solana Wallet
 										<input
@@ -431,7 +439,7 @@ export default function Home() {
 										onChange={(e) => { U(e.target.checked); Q(null); }} /> Use a USD-equivalent floor</label>}
 								</fieldset>
 							</div>
-							<p>Enter zero when a field does not apply. Cash floor is the amount you want to receive. Sale cost compares modeled proceeds with the reference value.</p>
+							<p>Enter zero when a field does not apply. Sale cost is the percentage difference between the tokens’ reference value and the modeled sale proceeds. The receipt shows the inputs and calculation for each scenario.</p>
 							<details>
 								<summary>Advanced assumptions</summary>
 								<p>The preview sells all available tokens by default. Adjust the sale share or add an earlier outside sale and a USDC haircut.</p>
@@ -596,6 +604,24 @@ export default function Home() {
 						</details>
 						<details>
 							<summary>View calculation & source evidence</summary>
+							{result.baseline.calculation && result.stress.calculation && <>
+								<p>Reference value = tokens sold × (token USD price ÷ USDC USD price) × the modeled price multiplier from the earlier outside sale. Sale cost = (1 − sale proceeds ÷ reference value) × 100%.</p>
+								<div className="scroll"><table aria-label="Sale reference calculation">
+									<thead><tr><th>Scenario</th><th>Tokens sold</th><th>Reference per token (USDC)</th><th>Reference value (USDC)</th><th>Sale proceeds (USDC)</th><th>Sale cost</th></tr></thead>
+									<tbody>{(["baseline", "stress"] as const).map(key => {
+										const scenario = result[key], math = scenario.calculation, reference = math.referenceUsdcAtomic;
+										return <tr key={key}>
+											<td>{key === "baseline" ? "Baseline" : "Stress"}</td>
+											<td>{human(math.tokenSoldAtomic, result.pool.decimals)}</td>
+											<td>{scenario.mark === null ? "Unavailable" : fmt(scenario.mark)}</td>
+											<td>{reference === null ? "Unavailable" : fmt(Number(reference.numerator) / Number(reference.denominator) / 1e6)}</td>
+											<td>{human(math.saleProceedsUsdcAtomic, 6)}</td>
+											<td>{scenario.cost === null ? "Unavailable" : fmt(scenario.cost / 100) + "%"}</td>
+										</tr>;
+									})}</tbody>
+								</table></div>
+								<p>The receipt JSON includes the exact fractions used for the reference value and limit checks.</p>
+							</>}
 							<p>
 								Network, priority and account costs are unknown. Cash includes
 								the entered cost buffer. Fee and balance records below use

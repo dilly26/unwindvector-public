@@ -304,9 +304,13 @@ export async function snapshot(id: string, providers = { rpc, cg }) {
 	]);
 	let marks = onchainMarks;
 	let markSource = "CoinGecko onchain last trade";
-	if (mints.some(m => !marks?.last_trade_timestamp?.[m])) {
+	const freshMark = (value: unknown, time: unknown) => {
+		const age = Date.now() / 1000 - Number(time), price = Number(value);
+		return age >= 0 && age <= 300 && Number.isFinite(price) && price > 0 ? price : null;
+	};
+	if (mints.some(m => freshMark(marks?.token_prices?.[m], marks?.last_trade_timestamp?.[m]) === null)) {
 		const prices = await providers.cg("simple/token_price/solana?contract_addresses="+orderedMints.join(",")+"&vs_currencies=usd&include_last_updated_at=true").catch(()=>null);
-		if (mints.every(m => prices?.[m]?.last_updated_at && prices[m].usd > 0)) {
+		if (mints.every(m => freshMark(prices?.[m]?.usd, prices?.[m]?.last_updated_at) !== null)) {
 			marks = {
 				token_prices:Object.fromEntries(mints.map(m=>[m,prices[m].usd])),
 				last_trade_timestamp:Object.fromEntries(mints.map(m=>[m,prices[m].last_updated_at]))
@@ -315,11 +319,7 @@ export async function snapshot(id: string, providers = { rpc, cg }) {
 		}
 	}
 	function mark(m: string) {
-		const age = Date.now() / 1000 - Number(marks?.last_trade_timestamp?.[m]),
-			val = Number(marks?.token_prices?.[m]);
-		return age >= 0 && age <= 300 && Number.isFinite(val) && val > 0
-			? val
-			: null;
+		return freshMark(marks?.token_prices?.[m], marks?.last_trade_timestamp?.[m]);
 	}
 	const slot = all.context.slot,
 		tip = await providers.rpc("getSlot", [{ commitment: "confirmed" }]);

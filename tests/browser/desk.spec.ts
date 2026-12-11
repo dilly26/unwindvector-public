@@ -44,7 +44,10 @@ test("guest treasury, editable receipt, trader and LP", async ({ page }) => {
 test("mobile guest and live outage remain distinct", async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await page.goto("/");
+	await expect(page.getByText("CoinGecko pool discovery is disabled on this server.", { exact: false })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Raydium pool directory" })).toHaveAttribute("href", "/trade#liquidity");
 	await page.getByRole("button", { name: "Choose a live pool" }).click();
+	await expect(page.getByText("Live Unwind Preview needs a configured Solana RPC", { exact: false })).toBeVisible();
 	await page.getByRole("button", { name: "Run preview" }).click();
 	await expect(
 		page.getByRole("alert").filter({ hasText: "Choose a verified live pool" }),
@@ -64,6 +67,11 @@ test("reject cross-origin and mixed mode submissions", async ({ request }) => {
 	});
 	expect(r.status()).toBe(422);
 	expect(r.headers()["cache-control"]).toContain("no-store");
+	const alias = await request.post("http://127.0.0.1:3100/api/rehearsals", {
+		headers: { origin: "http://127.0.0.1:3100", "x-uv-request": "1" },
+		data: { mode: "unknown", role: "Trade" },
+	});
+	expect(alias.status()).toBe(422);
 });
 test("production pages use fresh script nonces and reject invalid request bodies", async ({ page, request }) => {
 	const violations: string[] = [];
@@ -112,9 +120,9 @@ test("edited values and hidden advanced inputs can be corrected", async ({page})
 	await expect(page.locator(".error")).toContainText("decimal amount");
 });
 test("market discovery selects the identified pool", async ({ page }) => {
+	await page.route("**/api/settings", route => route.fulfill({json:{pool:"",saving:false,marketsEnabled:true,livePreviewEnabled:true}}));
 	await page.route("**/api/markets/trending", route => route.fulfill({json:[{address:"example-pool",name:"TOKEN / USDC",priceUsd:"2.10",change24h:"5",volume24hUsd:"1000",reserveUsd:"2000"}]}));
 	await page.goto("/");
-	await page.getByRole("button",{name:"Load markets"}).click();
 	await expect(page.getByText("TOKEN / USDC")).toBeVisible();
 	await page.getByRole("button",{name:"Select",exact:true}).click();
 	await expect(page.getByLabel("Solana Wallet")).toHaveValue("");

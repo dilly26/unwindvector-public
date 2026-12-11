@@ -133,6 +133,24 @@ test("stale marks, divergent slots, disabled swaps and creator fees", async () =
 	await assert.rejects(() => snapshot(f.id, f.providers), /Unsupported/);
 });
 
+test("fresh contract prices replace stale onchain reference marks", async () => {
+	const f = sample(false, 350);
+	const original = await snapshot(f.id, f.providers);
+	const mint = original.evidence.mint;
+	const result = await snapshot(f.id, {
+		...f.providers,
+		cg: async (path) => path.startsWith("simple/token_price/")
+			? {
+				[mint]: { usd: 3, last_updated_at: Date.now() / 1000 - 1 },
+				[USDC]: { usd: 1, last_updated_at: Date.now() / 1000 - 1 },
+			}
+			: f.providers.cg(path),
+	});
+	assert.equal(result.p.tokenUsd, 3);
+	assert.equal(result.p.usdcUsd, 1);
+	assert.match(result.evidence.markSource, /contract USD price/);
+});
+
 test("recent direct swaps reconcile exact vault movements and skip ambiguous calls", async () => {
 	const fixture = sample(false);
 	const selected = await snapshot(fixture.id, fixture.providers);

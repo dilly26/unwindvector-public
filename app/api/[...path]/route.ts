@@ -13,6 +13,19 @@ const serialize = (v: unknown) =>
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	value !== null && typeof value === "object" && !Array.isArray(value);
 const policyKeys = Object.keys(defaults) as (keyof Policy)[];
+const isLoopback = (hostname: string) => ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+
+function validRequestOrigin(requested: string | null, url: URL, host: string | null) {
+	const configured = process.env.APP_ORIGIN;
+	if (configured && requested === configured) return true;
+	if (!configured) return requested === url.origin && isLoopback(url.hostname);
+	const local = URL.parse(configured);
+	const origin = requested ? URL.parse(requested) : null;
+	return Boolean(local && origin && local.origin === configured && origin.origin === requested &&
+		isLoopback(local.hostname) && isLoopback(origin.hostname) && origin.host === host &&
+		local.protocol === origin.protocol && local.port === origin.port);
+}
+
 function validPolicy(value: unknown): value is Policy {
 	if (!isObject(value) || Object.keys(value).length !== policyKeys.length) return false;
 	return policyKeys.every((key) => {
@@ -48,10 +61,8 @@ async function handle(req: Request, ctx: Context) {
 	try {
 		let b: any = {};
 		if (req.method !== "GET") {
-			const origin = process.env.APP_ORIGIN ||
-				(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ? url.origin : "");
 			if (
-				!origin || req.headers.get("origin") !== origin ||
+				!validRequestOrigin(req.headers.get("origin"), url, req.headers.get("host")) ||
 				req.headers.get("x-uv-request") !== "1"
 			)
 				return reply({ error: "Origin or request token invalid" }, 403);
@@ -89,6 +100,8 @@ async function handle(req: Request, ctx: Context) {
 				pool: process.env.DATA_MODE === "live" ? process.env.LIVE_POOL_ADDRESS || "" : "",
 				saving: process.env.ENABLE_PRIVATE_SAVES === "true",
 				liveSwaps: liveSwaps(),
+				livePreviewEnabled: process.env.DATA_MODE === "live" &&
+					Boolean(process.env.COINGECKO_API_KEY && process.env.DATABASE_URL && process.env.SOLANA_RPC_URL),
 				marketsEnabled: process.env.DATA_MODE === "live" && Boolean(process.env.COINGECKO_API_KEY && process.env.DATABASE_URL),
 			});
 		if (path === "rehearsals" && req.method === "POST") {

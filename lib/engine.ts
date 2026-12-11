@@ -63,6 +63,34 @@ export const defaults: Policy = {
 	usdFloor: false,
 	haircut: 0,
 };
+
+type Ratio = { numerator: bigint; denominator: bigint };
+
+function decimalRatio(value: number | null): Ratio | null {
+	if (value === null || !Number.isFinite(value) || value <= 0) return null;
+	const [decimal, exponent = "0"] = value.toString().split("e");
+	const [whole, fraction = ""] = decimal.split(".");
+	const power = Number(exponent) - fraction.length;
+	const coefficient = BigInt(whole + fraction);
+	return power >= 0
+		? { numerator: coefficient * 10n ** BigInt(power), denominator: 1n }
+		: { numerator: coefficient, denominator: 10n ** BigInt(-power) };
+}
+
+function displayRatio(numerator: bigint, denominator: bigint): number | null {
+	const digits = (numerator < 0n ? -numerator : numerator).toString();
+	const divisor = denominator.toString();
+	const leading = digits.slice(0, 16);
+	const divisorLeading = divisor.slice(0, 16);
+	const value = Number(leading) / Number(divisorLeading) *
+		10 ** ((digits.length - leading.length) - (divisor.length - divisorLeading.length));
+	return Number.isFinite(value) ? (numerator < 0n ? -value : value) : null;
+}
+
+function receiptRatio(ratio: Ratio | null) {
+	return ratio && { numerator: String(ratio.numerator), denominator: String(ratio.denominator) };
+}
+
 export function replay(p: Pool, i: Policy, stress: boolean, sellFirst = false) {
 	const unit = 1000000n;
 	let { x, y, s } = p;
@@ -96,6 +124,7 @@ export function replay(p: Pool, i: Policy, stress: boolean, sellFirst = false) {
 	let outsideToken = stress ? earlier : 0n,
 		outsideCash = 0n,
 		fees = 0n,
+		tradeFees = 0n,
 		sold = 0n,
 		received = 0n;
 	const state = () => ({
@@ -158,6 +187,7 @@ export function replay(p: Pool, i: Policy, stress: boolean, sellFirst = false) {
 			cash += out;
 			sold += q;
 			received += out;
+			tradeFees += fee;
 		}
 		ledger.push({
 			step: outside ? "Earlier outside sale" : "Your token sale",
@@ -169,9 +199,13 @@ export function replay(p: Pool, i: Policy, stress: boolean, sellFirst = false) {
 	}
 	if (stress)
 		redeem(((s - lp - p.lock) * BigInt(i.withdrawBps)) / 10000n, true);
-	const pre = Number(y) / Number(x);
+	const beforeOutsideSale = { token: x, quote: y };
 	if (stress) sell(earlier, true);
-	const shock = Number(y) / Number(x) / pre;
+	const marketImpact = {
+		numerator: y * beforeOutsideSale.token,
+		denominator: x * beforeOutsideSale.quote,
+	};
+	const shock = displayRatio(marketImpact.numerator, marketImpact.denominator) ?? 0;
 	const sellShare = (t: bigint) =>
 		sell((t * BigInt(i.sellBps)) / 10000n, false);
 	const held = token;
@@ -179,28 +213,37 @@ export function replay(p: Pool, i: Policy, stress: boolean, sellFirst = false) {
 	const beforeBurn = token;
 	redeem(burn, false);
 	sellShare(sellFirst ? token - beforeBurn : token);
-	const mark =
-		p.tokenUsd && p.usdcUsd ? (p.tokenUsd / p.usdcUsd) * shock : null;
-	const reference = mark ? (Number(sold) / 10 ** p.decimals) * mark : null;
-	const cost = reference
-		? (1 - Number(received) / 1e6 / reference) * 10000
-		: null;
+	const tokenPrice = decimalRatio(p.tokenUsd);
+	const quotePrice = decimalRatio(p.usdcUsd);
+	const price = tokenPrice && quotePrice ? {
+		numerator: tokenPrice.numerator * quotePrice.denominator * marketImpact.numerator,
+		denominator: tokenPrice.denominator * quotePrice.numerator * marketImpact.denominator,
+	} : null;
+	const reference = sold && price ? {
+		numerator: price.numerator * sold * unit,
+		denominator: price.denominator * 10n ** BigInt(p.decimals),
+	} : null;
+	const saleCost = reference ? {
+		numerator: (reference.numerator - received * reference.denominator) * 10000n,
+		denominator: reference.numerator,
+	} : null;
+	const mark = price && displayRatio(price.numerator, price.denominator);
+	const cost = saleCost && displayRatio(saleCost.numerator, saleCost.denominator);
 	const net = cash - buffer;
-	const adjusted =
-		p.usdcUsd === null
-			? null
-			: p.usdcUsd * (1 - (stress ? i.haircut : 0) / 10000);
-	const delta = i.usdFloor
-		? adjusted === null
-			? null
-			: (Number(net) / 1e6) * adjusted - Number(floor) / 1e6
-		: Number(net - floor) / 1e6;
+	const haircut = BigInt(stress ? i.haircut : 0);
+	const floorDelta = i.usdFloor
+		? quotePrice && {
+			numerator: net * quotePrice.numerator * (10000n - haircut) - floor * quotePrice.denominator * 10000n,
+			denominator: unit * quotePrice.denominator * 10000n,
+		}
+		: { numerator: net - floor, denominator: unit };
+	const delta = floorDelta && displayRatio(floorDelta.numerator, floorDelta.denominator);
 	const verdict =
-		delta === null || (sold > 0n && cost === null)
+		!floorDelta || (sold > 0n && !saleCost)
 			? "Evidence incomplete"
-			: (i.usdFloor ? delta < 0 : net < floor)
+			: floorDelta.numerator < 0n
 				? "Below cash floor"
-				: cost !== null && cost > i.cap
+				: saleCost && saleCost.numerator > BigInt(i.cap) * saleCost.denominator
 					? "Cost cap exceeded"
 					: "Conditions met";
 	return {
@@ -212,5 +255,16 @@ export function replay(p: Pool, i: Policy, stress: boolean, sellFirst = false) {
 		ledger,
 		mark,
 		shock,
+		calculation: {
+			tokenSoldAtomic: String(sold),
+			tradeFeeTokenAtomic: String(tradeFees),
+			saleProceedsUsdcAtomic: String(received),
+			tokenUsd: receiptRatio(tokenPrice),
+			usdcUsd: receiptRatio(quotePrice),
+			outsideSalePriceMultiplier: receiptRatio(marketImpact),
+			referenceUsdcPerToken: receiptRatio(price),
+			referenceUsdcAtomic: receiptRatio(reference),
+			saleCostBps: receiptRatio(saleCost),
+		},
 	};
 }

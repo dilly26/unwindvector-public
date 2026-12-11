@@ -2,6 +2,8 @@ export type TradeToken = { mint: string; symbol: string; name: string; decimals:
 export const solMint = "So11111111111111111111111111111111111111112";
 export const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const mainnet = "solana:mainnet";
+export const devnet = "solana:devnet";
+export type SolanaNetwork = "mainnet" | "devnet";
 export const defaultTokens: TradeToken[] = [
 	{ mint: solMint, symbol: "SOL", name: "Solana", decimals: 9, verified: true },
 	{ mint: usdcMint, symbol: "USDC", name: "USD Coin", decimals: 6, verified: true },

@@ -97,7 +97,10 @@ export function LiquidityDesk({ input, output, owner }: { input: TradeToken; out
 	</section>;
 }
 
-export function WalletWatcher({ owner, swapSignature }: { owner?: string; swapSignature?: string | null }) {
+export function WalletWatcher({ owner, swapSignature, network = "mainnet" }: {
+	owner?: string; swapSignature?: string | null; network?: "mainnet" | "devnet";
+}) {
+	const cluster = network === "devnet" ? "?cluster=devnet" : "";
 	const [watching, setWatching] = useState(false);
 	const [refresh, setRefresh] = useState(0);
 	const [rows, setRows] = useState<WalletActivity[] | null>(null);
@@ -110,7 +113,7 @@ export function WalletWatcher({ owner, swapSignature }: { owner?: string; swapSi
 			if (document.hidden || pending) return;
 			pending = true;
 			try {
-				const activity = await api("wallets/activity", { owner });
+				const activity = await api("wallets/activity", { owner, network });
 				if (active) { setRows(activity); setError(""); }
 			} catch {
 				if (active) setError("Solana activity is temporarily unavailable.");
@@ -122,7 +125,7 @@ export function WalletWatcher({ owner, swapSignature }: { owner?: string; swapSi
 		const timer = setInterval(load, 30_000);
 		document.addEventListener("visibilitychange", load);
 		return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", load); };
-	}, [owner, watching, refresh, swapSignature]);
+	}, [owner, watching, refresh, swapSignature, network]);
 	return <section id="wallet-activity" className="trade-section" aria-labelledby="activity-heading">
 		<h2 id="activity-heading">Wallet activity</h2>
 		{!owner ? <p>Connect a Solana wallet to watch its recent on-chain transactions.</p> : <>
@@ -131,14 +134,14 @@ export function WalletWatcher({ owner, swapSignature }: { owner?: string; swapSi
 					{watching ? "Pause activity watcher" : "Watch wallet activity"}
 				</button>
 				{watching && <button className="light" type="button" onClick={() => setRefresh((version) => version + 1)}>Refresh activity</button>}
-				<a href={"https://explorer.solana.com/address/" + owner} target="_blank" rel="noreferrer">Wallet on Solana Explorer ↗</a>
+				<a href={"https://explorer.solana.com/address/" + owner + cluster} target="_blank" rel="noreferrer">Wallet on Solana Explorer ↗</a>
 			</div>
 			{watching && !rows && !error && <p role="status">Loading confirmed transactions…</p>}
 			{error && <p role="status" className="error">{error}{rows?.length ? " Showing the last available activity." : ""}</p>}
 			{rows && (rows.length ? <div className="scroll"><table aria-label="Recent wallet transactions">
 				<thead><tr><th scope="col">Transaction</th><th scope="col">Status</th><th scope="col">Solana slot</th><th scope="col">Confirmed time</th></tr></thead>
 				<tbody>{rows.map((row) => <tr key={row.signature}>
-					<th scope="row"><a href={"https://explorer.solana.com/tx/" + row.signature} target="_blank" rel="noreferrer">{row.signature.slice(0, 10)}… ↗</a></th>
+					<th scope="row"><a href={"https://explorer.solana.com/tx/" + row.signature + cluster} target="_blank" rel="noreferrer">{row.signature.slice(0, 10)}… ↗</a></th>
 					<td>{row.failed ? "Failed" : "Confirmed"}</td><td>{row.slot}</td>
 					<td>{row.timestamp === null ? "—" : new Date(row.timestamp * 1000).toLocaleString()}</td>
 				</tr>)}</tbody>

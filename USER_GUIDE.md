@@ -42,6 +42,8 @@ For the fictional pool, the illustrated scenario uses 0 token holdings, 100 LP u
 
 Choose **Trading terminal** and select your pay and receive tokens. Search either side by name, ticker or mint. Use **Flip token pair** to reverse the direction. Jupiter supplies routes based on the selected Solana tokens, available liquidity and amount.
 
+Use **Solana network** to select Mainnet or Devnet, then choose **Connect wallet** to see the installed Wallet Standard wallets that support your selection. Devnet shows test SOL and activity on the Devnet Explorer. Choose Mainnet for Jupiter quotes, swaps, and liquidity pools.
+
 1. Enter the amount and slippage, then choose **Review paper quote** to see the estimate, minimum output, route and fees without submitting a transaction.
 2. For **Live swap**, choose **Connect wallet** and select a compatible Solana mainnet account. Review the live order, select **Sign and submit swap**, then approve the transaction in your wallet. A quoted order expires, so review a new one if it is no longer valid.
 3. Follow the result link to Solana Explorer. If the app cannot confirm the outcome, check wallet activity before placing another order. Never enter your recovery phrase into UnwindVector.

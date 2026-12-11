@@ -45,6 +45,7 @@ test("Solana token search, exact amount, and user approval before swap submissio
 	await page.getByRole("button", { name: /CBBTC Coinbase Wrapped BTC/ }).click();
 	await expect(page.getByRole("heading", { name: "USDC / CBBTC" })).toBeVisible();
 	await page.getByRole("button", { name: "Connect wallet" }).click();
+	await page.getByRole("button", { name: "Test wallet", exact: true }).click();
 	await page.getByRole("button", { name: "Live swap", exact: true }).click();
 	await page.getByRole("button", { name: "Review live swap" }).click();
 	await expect(page.getByRole("heading", { name: "0.00125 CBBTC" })).toBeVisible();
@@ -69,6 +70,41 @@ test("Solana token search, exact amount, and user approval before swap submissio
 	await expect(page.getByText("$5.25")).toBeVisible();
 	await page.getByRole("button", { name: "Watch wallet activity" }).click();
 	await expect(page.getByRole("cell", { name: "Confirmed", exact: true })).toBeVisible();
+});
+
+test("wallet picker filters by Solana network and routes Devnet reads separately", async ({ page }) => {
+	await page.addInitScript((address) => {
+		window.addEventListener("wallet-standard:app-ready", (event) => {
+			for (const [name, chain] of [["Mainnet Wallet", "solana:mainnet"], ["Devnet Wallet", "solana:devnet"]]) {
+				const account = { address, chains: [chain], features: [] };
+				(event as CustomEvent).detail.register({
+					name, chains: [chain], accounts: [account],
+					features: { "standard:connect": { connect: async () => ({ accounts: [account] }) } },
+				});
+			}
+		});
+	}, solMint);
+	await page.route("**/api/wallets/trading-summary", (route) => {
+		expect(route.request().postDataJSON()).toEqual({ owner: solMint, network: "devnet" });
+		return route.fulfill({ json: { solLamports: "2000000000" } });
+	});
+	await page.route("**/api/wallets/activity", (route) => {
+		expect(route.request().postDataJSON()).toEqual({ owner: solMint, network: "devnet" });
+		return route.fulfill({ json: [] });
+	});
+	await page.goto("/trade");
+	await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
+	await expect(page.getByRole("button", { name: "Mainnet Wallet", exact: true })).toBeVisible();
+	await page.getByLabel("Solana network").selectOption("devnet");
+	await expect(page.getByRole("button", { name: "Mainnet Wallet", exact: true })).toHaveCount(0);
+	await page.getByRole("button", { name: "Devnet Wallet", exact: true }).click();
+	await expect(page.getByText(/Devnet balance.*2.00 SOL/)).toBeVisible();
+	await expect(page.getByRole("link", { name: /Wallet on Solana Explorer/ })).toHaveAttribute("href", /cluster=devnet$/);
+	await expect(page.getByRole("button", { name: "Review paper quote" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Watch wallet activity" }).click();
+	await expect(page.getByText("No recent confirmed transactions.")).toBeVisible();
+	await page.getByLabel("Solana network").selectOption("mainnet");
+	await expect(page.getByRole("button", { name: "Connect wallet", exact: true })).toBeVisible();
 });
 
 test("Jupiter token search and paper quote use real market data", async ({ page }) => {

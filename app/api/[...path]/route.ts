@@ -4,7 +4,7 @@ import { privateApi } from "../../../lib/private";
 import { paperQuote } from "../../../lib/quote";
 import { sealReceipt } from "../../../lib/receipt";
 import { executeSwap, liveSwaps, prepareSwap, tradeTokens } from "../../../lib/swap";
-import { liquidityPools, liquidityPosition, terminalRpc, walletActivity } from "../../../lib/solana-markets";
+import { devnetBalance, devnetRpc, liquidityPools, liquidityPosition, terminalRpc, walletActivity } from "../../../lib/solana-markets";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ path: string[] }> };
@@ -141,9 +141,9 @@ async function handle(req: Request, ctx: Context) {
 		if (path === "wallets/summary" && req.method === "POST")
 			return reply(await walletSummary(b.owner));
 		if (path === "wallets/trading-summary" && req.method === "POST")
-			return reply(await walletSummary(b.owner, terminalRpc));
+			return reply(b.network === "devnet" ? await devnetBalance(b.owner) : await walletSummary(b.owner, terminalRpc));
 		if (path === "wallets/activity" && req.method === "POST")
-			return reply(await walletActivity(b.owner));
+			return reply(await walletActivity(b.owner, b.network === "devnet" ? devnetRpc : terminalRpc));
 		if (path === "liquidity/pools" && req.method === "GET")
 			return reply(await liquidityPools(url.searchParams.get("first"), url.searchParams.get("second")));
 		if (path === "liquidity/position" && req.method === "POST")

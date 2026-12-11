@@ -75,6 +75,18 @@ export async function terminalRpc(method: string, params: unknown[]) {
 	return solanaRead(method, params, process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com");
 }
 
+export async function devnetRpc(method: string, params: unknown[]) {
+	if (process.env.DATABASE_URL) await budget("rpc");
+	return solanaRead(method, params, process.env.SOLANA_DEVNET_RPC_URL || "https://api.devnet.solana.com");
+}
+
+export async function devnetBalance(owner: unknown) {
+	const result = await devnetRpc("getBalance", [address(owner), { commitment: "confirmed" }]);
+	if (!Number.isSafeInteger(result?.value) || result.value < 0)
+		throw Error("Solana returned an invalid Devnet balance.");
+	return { solLamports: String(result.value) };
+}
+
 export async function walletActivity(owner: unknown, read = terminalRpc): Promise<WalletActivity[]> {
 	const rows: unknown = await read("getSignaturesForAddress", [address(owner), { limit: 10, commitment: "confirmed" }]);
 	if (!Array.isArray(rows)) throw Error("Solana returned invalid activity.");

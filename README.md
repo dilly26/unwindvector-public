@@ -1,5 +1,9 @@
 # UnwindVector
 
+[Open UnwindVector](https://132.226.184.242/) · [Coin Explorer](https://132.226.184.242/coins) · [Trading Terminal](https://132.226.184.242/trade) · [Unwind Preview](https://132.226.184.242/#planner)
+
+**Public test deployment.** Explore CoinGecko prices and charts, compare Raydium pools and request Jupiter paper quotes. The Live swap option is visible but disabled. The server rejects both order creation and execution. Unwind Preview uses a synthetic practice pool. Live pool discovery and private saves are disabled.
+
 [User guide](USER_GUIDE.md) · [GitHub repository](https://github.com/dilly26/unwindvector-public) · [Deployment guide](deploy/README.md)
 
 Can a treasury raise 187 USDC if other liquidity providers withdraw first? UnwindVector models how an LP redemption changes the reserves available for the next sale.

@@ -10,6 +10,7 @@ import {
 } from "../../lib/trade-data";
 import { api } from "../client";
 import { LiquidityDesk, WalletWatcher } from "./liquidity";
+import { DevnetDesk } from "./devnet-desk";
 
 type Side = "input" | "output";
 type Connection = { wallet: Wallet; account: WalletAccount };
@@ -17,7 +18,15 @@ type Connect = { connect: () => Promise<{ accounts: readonly WalletAccount[] }> 
 type Sign = { signTransaction: (input: { account: WalletAccount; chain: string; transaction: Uint8Array }) =>
 	Promise<readonly { signedTransaction: Uint8Array }[]> };
 type Events = { on: (name: "change", listener: (change: { accounts?: readonly WalletAccount[] }) => void) => () => void };
-type Balance = { solLamports: string; usdcAtomic?: string };
+type Balance = {
+	solLamports: string;
+	usdcAtomic?: string;
+	tokens?: { mint: string; amount: string; decimals: number; program: "SPL" | "Token-2022" }[];
+	tokensPartial?: boolean;
+};
+const readableAccount = (account: WalletAccount, chain: typeof mainnet | typeof devnet) =>
+	account.chains.includes(chain) ||
+	(chain === devnet && account.chains.includes(mainnet));
 const errorText = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 const ticker = (value: TradeToken) => value.symbol.toUpperCase();
 const shortMint = (mint: string) => mint.slice(0, 5) + "…" + mint.slice(-5);
@@ -86,6 +95,9 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 	const [now, setNow] = useState(0);
 	const [balances, setBalances] = useState<Balance | null>(null);
 	const [balanceFailed, setBalanceFailed] = useState(false);
+	const [refresh, setRefresh] = useState(0);
+	const [watchOnly, setWatchOnly] = useState("");
+	const owner = connection?.account.address || (network === "devnet" ? watchOnly : "");
 	const [result, setResult] = useState<{ swap: SwapResult; received: TradeToken } | null>(null);
 	const currentConnection = useRef<Connection | null>(null);
 	const pairEdited = useRef(false);
@@ -127,24 +139,29 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 		return () => clearInterval(timer);
 	}, [quote]);
 	useEffect(() => {
-		if (!connection) return;
+		setBalances(null);
 		setBalanceFailed(false);
+		if (!owner) return;
 		let active = true;
-		api("wallets/trading-summary", { owner: connection.account.address, network }).then((value: Balance) => {
+		api("wallets/trading-summary", { owner, network }).then((value: Balance) => {
 			if (active) setBalances(value);
 		}).catch(() => { if (active) setBalanceFailed(true); });
+		return () => { active = false; };
+	}, [owner, network, refresh]);
+	useEffect(() => {
+		if (!connection) return;
 		const events = connection.wallet.features["standard:events"] as Events | undefined;
 		const unsubscribe = events?.on("change", ({ accounts }) => {
-			if (!accounts || accounts.some((account) => account.address === connection.account.address && account.chains.includes(chain))) return;
+			if (!accounts || accounts.some((account) => account.address === connection.account.address && readableAccount(account, chain))) return;
 			currentConnection.current = null;
 			setConnection(null);
 			setResult(null);
 			setBalances(null);
 			setQuote(null);
-			setMessage("Wallet account changed. Reconnect to review a new order.");
+			setMessage("Wallet account changed. Reconnect to continue.");
 		});
-		return () => { active = false; unsubscribe?.(); };
-	}, [connection, network, chain]);
+		return () => unsubscribe?.();
+	}, [connection, chain]);
 
 	const expiry = quote && ("expiresAt" in quote ? quote.expiresAt
 		: Math.min(Date.parse(quote.fetchedAt) + 15_000, quote.providerExpiry ? Date.parse(quote.providerExpiry) : Infinity));
@@ -169,10 +186,14 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 		setMessage("");
 		try {
 			const accounts = await (wallet.features["standard:connect"] as Connect).connect();
-			const account = accounts.accounts.find((item) => item.chains.includes(chain));
+			const account = accounts.accounts.find((item) => item.chains.includes(chain)) ??
+				accounts.accounts.find((item) => readableAccount(item, chain));
 			if (!account) throw Error("Select a " + networkLabel + " account in your wallet.");
 			const active = { wallet, account };
 			currentConnection.current = active;
+			setWatchOnly("");
+			setBalances(null);
+			setRefresh(version => version + 1);
 			setConnection(active);
 			setChoosingWallet(false);
 		} catch (error) { setMessage(errorText(error, "Wallet connection failed.")); }
@@ -232,13 +253,7 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 			const response: SwapResult = await api("trade/execute", { token: quote.token, signedTransaction });
 			if (currentConnection.current !== active) return;
 			setResult({ swap: response, received: output });
-			if (response.status === "confirmed") {
-				setBalanceFailed(false);
-				setBalances(null);
-				api("wallets/trading-summary", { owner: active.account.address }).then((balances: Balance) => {
-					if (currentConnection.current === active) setBalances(balances);
-				}).catch(() => { if (currentConnection.current === active) setBalanceFailed(true); });
-			}
+			if (response.status === "confirmed") setRefresh(version => version + 1);
 		} catch {
 			setMessage(submitted ? "The submission outcome could not be confirmed. Check wallet activity before preparing another swap."
 				: "The wallet did not provide a usable signature before expiry. Request a new order.");
@@ -264,6 +279,7 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 				<label>Solana network
 					<select value={network} disabled={connecting || busy} onChange={(event) => {
 						currentConnection.current = null;
+						setWatchOnly("");
 						setConnection(null); setBalances(null); setResult(null); setMode("paper"); clearReview();
 						setNetwork(event.target.value as SolanaNetwork);
 					}}>
@@ -291,11 +307,47 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 					<div><h1>Swap Solana tokens</h1><p>Choose two tokens and check the route, fees and minimum output before trading.</p></div>}
 				<span className="chain">Solana {networkLabel}</span>
 			</div>
-			{connection && balanceFailed && <p role="status">Wallet balance unavailable. Reconnect to retry or check Solana Explorer.</p>}
+			{owner && <div className="liquidity-controls">
+				<button className="light" type="button" disabled={!balances && !balanceFailed}
+					onClick={() => setRefresh(version => version + 1)}>Refresh balances</button>
+				{balanceFailed ? <p role="status">Wallet balance unavailable. Check the account and try again.</p>
+					: !balances && <p role="status">Reading {networkLabel} balances…</p>}
+			</div>}
 			{network === "devnet" ? <section className="trade-section" aria-label="Devnet wallet">
 				<h2>Devnet wallet</h2>
-				<p>Use Devnet to check test SOL and wallet activity. Switch to Mainnet for Jupiter quotes, swaps, and liquidity pools.</p>
+				<p>Check test SOL, tokens and transaction activity here. Devnet paper trades do not move funds. Switch to Mainnet for Jupiter swaps.</p>
+				{!choosingWallet && message && <p role="alert" className="error">{message}</p>}
+				{!connection && !watchOnly && <form className="liquidity-controls" onSubmit={event => {
+					event.preventDefault();
+					setMessage("");
+					setChoosingWallet(false);
+					setWatchOnly(String(new FormData(event.currentTarget).get("owner")).trim());
+				}}>
+					<label>Or view a public Devnet account without connecting
+						<input name="owner" required pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" maxLength={44}
+							autoComplete="off" spellCheck={false} placeholder="Public account only" title="Enter a public Solana account" />
+					</label>
+					<button type="submit" className="light">View account</button>
+				</form>}
+				{watchOnly && <div className="liquidity-controls">
+					<strong>Viewing {shortMint(watchOnly)}</strong>
+					<button type="button" className="light" onClick={() => { setWatchOnly(""); setBalances(null); }}>Clear account</button>
+				</div>}
+				{connection && !connection.account.chains.includes(devnet) && <p>Showing Devnet data for your Solana account. Your wallet network stays unchanged.</p>}
 				{balances && <p>Devnet balance · {displayAmount(balances.solLamports, 9)} SOL</p>}
+				{balances && (balances.tokensPartial || !balances.tokens) &&
+					<p role="status">Some Devnet token balances could not be loaded. Refresh balances to try again.</p>}
+				{balances?.tokens && (balances.tokens.length > 0 ? <div className="scroll">
+					<table aria-label="Devnet token balances">
+						<thead><tr><th scope="col">Token on Explorer</th><th scope="col">Program</th><th scope="col">Balance</th></tr></thead>
+						<tbody>{balances.tokens.map(token => <tr key={token.mint}>
+							<th scope="row"><a href={"https://explorer.solana.com/address/" + token.mint + "?cluster=devnet"}
+								target="_blank" rel="noreferrer">{shortMint(token.mint)} ↗</a></th>
+							<td>{token.program}</td><td>{displayAmount(token.amount, token.decimals)}</td>
+						</tr>)}</tbody>
+					</table>
+				</div> : !balances.tokensPartial && <p>No positive Devnet token balances.</p>)}
+				<DevnetDesk />
 			</section> : <>
 			<div className="trade-layout">
 				<section className="market-overview" aria-labelledby="trade-pair">
@@ -358,7 +410,7 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 					<a href="https://solana.com/staking" target="_blank" rel="noreferrer">Visit Solana staking guide ↗</a></div>
 			</section>
 			</>}
-			<WalletWatcher key={network + (connection?.account.address ?? "")} network={network} owner={connection?.account.address} swapSignature={result?.swap.signature} />
+			<WalletWatcher key={network + owner} network={network} owner={owner} swapSignature={result?.swap.signature} />
 		</main>
 		<footer>UnwindVector</footer>
 	</>;

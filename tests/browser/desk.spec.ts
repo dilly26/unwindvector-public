@@ -120,6 +120,32 @@ test("edited values and hidden advanced inputs can be corrected", async ({page})
 	await page.getByRole("button", {name:"Run preview"}).click();
 	await expect(page.locator(".error")).toContainText("decimal amount");
 });
+test("practice examples and wallet balances stay scoped to the selected position", async ({page}) => {
+	await page.route("**/api/settings", route => route.fulfill({json:{pool:"demo-pool",saving:false,livePreviewEnabled:true}}));
+	await page.route("**/api/wallets/read", route => route.fulfill({json:{
+		token:"1230000", lp:"700", cash:"3000000", tokenDecimals:6, lpDecimals:2, slot:1, scope:"Test",
+	}}));
+	await page.goto("/");
+	await page.getByRole("button", { name: "Load worked example" }).click();
+	await page.getByRole("checkbox", { name: "Use a USD-equivalent floor" }).check();
+	await page.getByRole("button", { name: /Treasury/ }).click();
+	await expect(page.getByLabel("LP units held")).toHaveValue("100");
+	await page.getByLabel("Data source").selectOption("live");
+	await expect(page.getByLabel("LP units held")).toHaveValue("");
+	await expect(page.getByLabel("Cash floor (USDC)")).toHaveValue("");
+	await page.getByLabel("Solana Wallet").fill("first-wallet");
+	await page.getByRole("button", {name:"Read holdings"}).click();
+	await page.getByRole("button", {name:"Use wallet balances"}).click();
+	await expect(page.getByLabel("Token holdings")).toHaveValue("1.230000");
+	await expect(page.getByLabel("LP units to redeem")).toHaveValue("0");
+	await page.getByRole("button", {name:"Redeem full LP balance in preview"}).click();
+	await expect(page.getByLabel("LP units to redeem")).toHaveValue("7.00");
+	await page.getByLabel("Solana Wallet").fill("second-wallet");
+	await expect(page.getByLabel("Token holdings")).toHaveValue("");
+	await expect(page.getByLabel("LP units to redeem")).toHaveValue("");
+	await expect(page.getByLabel("Starting USDC")).toHaveValue("0");
+	await expect(page.getByRole("button", {name:"Use wallet balances"})).toHaveCount(0);
+});
 test("market discovery selects the identified pool", async ({ page }) => {
 	await page.route("**/api/settings", route => route.fulfill({json:{pool:"",saving:false,marketsEnabled:true,livePreviewEnabled:true}}));
 	await page.route("**/api/markets/trending", route => route.fulfill({json:[{address:"example-pool",name:"TOKEN / USDC",priceUsd:"2.10",change24h:"5",volume24hUsd:"1000",reserveUsd:"2000"}]}));

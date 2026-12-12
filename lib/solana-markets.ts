@@ -75,28 +75,90 @@ export async function terminalRpc(method: string, params: unknown[]) {
 	return solanaRead(method, params, process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com");
 }
 
+const publicDevnet = "https://api.devnet.solana.com";
+let checkedDevnet: { url: string; until: number; check: Promise<void> } | undefined;
+
 export async function devnetRpc(method: string, params: unknown[]) {
+	const url = process.env.SOLANA_DEVNET_RPC_URL || publicDevnet;
+	if (url !== publicDevnet) {
+		// Prevent a misconfigured private RPC from showing mainnet funds as test funds.
+		if (checkedDevnet?.url !== url || checkedDevnet.until <= Date.now()) {
+			const check = (async () => {
+				if (process.env.DATABASE_URL) await budget("rpc");
+				if (await solanaRead("getGenesisHash", [], url) !== "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG")
+					throw Error("Solana RPC is not connected to Devnet.");
+			})();
+			checkedDevnet = { url, until: Date.now() + 300_000, check };
+		}
+		const pending = checkedDevnet;
+		try {
+			await pending.check;
+		} catch (error) {
+			if (checkedDevnet === pending) checkedDevnet = undefined;
+			throw error;
+		}
+	}
 	if (process.env.DATABASE_URL) await budget("rpc");
-	return solanaRead(method, params, process.env.SOLANA_DEVNET_RPC_URL || "https://api.devnet.solana.com");
+	return solanaRead(method, params, url);
 }
 
-export async function devnetBalance(owner: unknown) {
-	const result = await devnetRpc("getBalance", [address(owner), { commitment: "confirmed" }]);
+const programs = [
+	["SPL", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],
+	["Token-2022", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"],
+] as const;
+
+export async function devnetBalance(owner: unknown, read = devnetRpc) {
+	const wallet = address(owner);
+	const [result, inventories] = await Promise.all([
+		read("getBalance", [wallet, { commitment: "confirmed" }]),
+		Promise.allSettled(programs.map(async ([program, programId]) => {
+			const response = await read("getTokenAccountsByOwner", [
+				wallet, { programId }, { encoding: "jsonParsed", commitment: "confirmed" },
+			]);
+			if (!Array.isArray(response?.value)) throw Error("Missing Devnet accounts.");
+			const seen = new Set<string>();
+			const balances = new Map<string, { amount: string; decimals: number }>();
+			for (const row of response.value) {
+				const key = address(row?.pubkey);
+				const parsed = row.account?.data?.parsed;
+				const info = parsed?.info;
+				const mint = address(info?.mint);
+				const previous = balances.get(mint);
+				const decimals = info.tokenAmount?.decimals;
+				if (seen.has(key) || row.account.owner !== programId || parsed.type !== "account" ||
+					info.owner !== wallet || !["initialized", "frozen"].includes(info.state) ||
+					!Number.isInteger(decimals) || decimals < 0 || decimals > 255 ||
+					(previous && previous.decimals !== decimals)) throw Error("Inconsistent Devnet token data.");
+				seen.add(key);
+				const units = BigInt(previous?.amount ?? "0") + amount(info.tokenAmount.amount, "token balance");
+				if (units >= 1n << 64n) throw Error("Invalid Devnet token total.");
+				balances.set(mint, { amount: String(units), decimals });
+			}
+			return [...balances].flatMap(([mint, balance]) =>
+				balance.amount === "0" ? [] : [{ mint, program, ...balance }]);
+		})),
+	]);
 	if (!Number.isSafeInteger(result?.value) || result.value < 0)
 		throw Error("Solana returned an invalid Devnet balance.");
-	return { solLamports: String(result.value) };
+	return {
+		solLamports: String(result.value),
+		tokens: inventories.flatMap(item => item.status === "fulfilled" ? item.value : []),
+		tokensPartial: inventories.some(item => item.status === "rejected"),
+	};
 }
 
 export async function walletActivity(owner: unknown, read = terminalRpc): Promise<WalletActivity[]> {
 	const rows: unknown = await read("getSignaturesForAddress", [address(owner), { limit: 10, commitment: "confirmed" }]);
 	if (!Array.isArray(rows)) throw Error("Solana returned invalid activity.");
-	return rows.slice(0, 10).flatMap((row): WalletActivity[] => {
+	const entries = rows.slice(0, 10).flatMap((row): WalletActivity[] => {
 		if (!isRecord(row) || typeof row.signature !== "string" || row.signature.length > 88 ||
 			bs58.decodeUnsafe(row.signature)?.length !== 64 || typeof row.slot !== "number" ||
 			!Number.isSafeInteger(row.slot) || row.slot <= 0 || !Object.hasOwn(row, "err")) return [];
 		const value = nonNegative(row.blockTime);
 		return [{ signature: row.signature, slot: row.slot, failed: row.err !== null, timestamp: value !== null && value < 8.64e12 ? value : null }];
 	});
+	if (rows.length && !entries.length) throw Error("Solana returned invalid activity.");
+	return entries;
 }
 
 export async function liquidityPosition(owner: unknown, mint: unknown, read = terminalRpc): Promise<LiquidityPosition> {

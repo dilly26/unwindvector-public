@@ -86,7 +86,7 @@ test("wallet picker filters by Solana network and routes Devnet reads separately
 	}, solMint);
 	await page.route("**/api/wallets/trading-summary", (route) => {
 		expect(route.request().postDataJSON()).toEqual({ owner: solMint, network: "devnet" });
-		return route.fulfill({ json: { solLamports: "2000000000" } });
+		return route.fulfill({ json: { solLamports: "2000000000", tokens: [], tokensPartial: false } });
 	});
 	await page.route("**/api/wallets/activity", (route) => {
 		expect(route.request().postDataJSON()).toEqual({ owner: solMint, network: "devnet" });
@@ -101,12 +101,62 @@ test("wallet picker filters by Solana network and routes Devnet reads separately
 	await expect(page.getByRole("button", { name: "Mainnet Wallet", exact: true })).toHaveCount(0);
 	await page.getByRole("button", { name: "Devnet Wallet", exact: true }).click();
 	await expect(page.getByText(/Devnet balance.*2.00 SOL/)).toBeVisible();
+	await expect(page.getByText("No positive Devnet token balances.")).toBeVisible();
 	await expect(page.getByRole("link", { name: /Wallet on Solana Explorer/ })).toHaveAttribute("href", /cluster=devnet$/);
-	await expect(page.getByRole("button", { name: "Review paper quote" })).toHaveCount(0);
+	await expect(page.getByRole("region", { name: "Swap ticket" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Watch wallet activity" }).click();
 	await expect(page.getByText("No recent confirmed transactions.")).toBeVisible();
 	await page.getByLabel("Solana network").selectOption("mainnet");
 	await expect(page.getByRole("button", { name: "Connect wallet", exact: true })).toBeVisible();
+});
+
+test("Devnet inspection recovers after RPC errors, preserves exact amounts and clears the account", async ({ page }) => {
+	let reads = 0;
+	await page.route("**/api/wallets/trading-summary", route => {
+		expect(route.request().postDataJSON()).toEqual({ owner: solMint, network: "devnet" });
+		if (++reads === 1) return route.fulfill({ status: 503, json: { error: "RPC unavailable" } });
+		return route.fulfill({ json: {
+			solLamports: "1", tokensPartial: true,
+			tokens: [{ mint: wbtc.mint, amount: "999999999999999999", decimals: 9, program: "Token-2022" }],
+		} });
+	});
+	await page.goto("/trade");
+	await page.getByLabel("Solana network").selectOption("devnet");
+	await page.getByLabel(/view a public Devnet account/).fill(solMint);
+	await page.getByRole("button", { name: "View account" }).click();
+	await expect(page.getByText(/Wallet balance unavailable/)).toBeVisible();
+	await page.getByRole("button", { name: "Refresh balances" }).click();
+	await expect(page.getByText(/Devnet balance.*0.000000001 SOL/)).toBeVisible();
+	await expect(page.getByText(/Some Devnet token balances/)).toBeVisible();
+	const table = page.getByRole("table", { name: "Devnet token balances" });
+	await expect(table.getByRole("cell", { name: "999999999.999999999" })).toBeVisible();
+	await expect(table.getByRole("link")).toHaveAttribute("href", "https://explorer.solana.com/address/" + wbtc.mint + "?cluster=devnet");
+	await page.getByRole("button", { name: "Clear account" }).click();
+	await expect(table).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Watch wallet activity" })).toHaveCount(0);
+});
+
+test("dual-network wallet supports read-only Devnet when the active account lists Mainnet", async ({ page }) => {
+	await page.addInitScript(address => {
+		window.addEventListener("wallet-standard:app-ready", event => {
+			const account = { address, chains: ["solana:mainnet"], features: [] };
+			(event as CustomEvent).detail.register({
+				name: "Dual wallet", chains: ["solana:mainnet", "solana:devnet"], accounts: [account],
+				features: { "standard:connect": { connect: async () => ({ accounts: [account] }) } },
+			});
+		});
+	}, solMint);
+	await page.route("**/api/wallets/trading-summary", route => {
+		expect(route.request().postDataJSON().network).toBe("devnet");
+		return route.fulfill({ json: { solLamports: "0", tokens: [], tokensPartial: false } });
+	});
+	await page.goto("/trade");
+	await page.getByLabel("Solana network").selectOption("devnet");
+	await page.getByRole("button", { name: "Connect wallet" }).click();
+	await page.getByRole("button", { name: "Dual wallet" }).click();
+	await expect(page.getByText(/Your wallet network stays unchanged/)).toBeVisible();
+	await expect(page.getByText(/Devnet balance.*0.00 SOL/)).toBeVisible();
+	await expect(page.getByRole("button", { name: "Live swap" })).toHaveCount(0);
 });
 
 test("Jupiter token search and paper quote use real market data", async ({ page }) => {

@@ -16,7 +16,7 @@ CoinGecko supplies market rankings, coin charts and Solana pool discovery. In a 
 
 ## How Solana is used
 
-Live previews read confirmed Solana pool reserves and fee settings. On Mainnet, select **Connect wallet** to choose a detected compatible wallet. Devnet supports test SOL balances and activity. Paper quotes use Mainnet routes and do not move funds or maintain a virtual portfolio.
+Live previews read confirmed Solana pool reserves and fee settings. On Mainnet, select **Connect wallet** to choose a detected compatible wallet. Devnet supports test SOL, SPL and Token-2022 balances, activity and Raydium paper trades. Paper trades record estimates for this session without transferring tokens.
 
 ## Explore coins
 

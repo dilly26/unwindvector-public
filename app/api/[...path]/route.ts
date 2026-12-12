@@ -1,4 +1,5 @@
 import { networkInterfaces } from "node:os";
+import { testPairs, testQuote } from "../../../lib/devnet-quotes";
 import { amount, defaults, practice, replay, VERSION, type Policy } from "../../../lib/engine";
 import { budget, compareSpotPools, reconcileRecentTrades, snapshot, markets, holdings, history, trendingMarkets, walletSummary } from "../../../lib/providers";
 import { privateApi } from "../../../lib/private";
@@ -125,10 +126,13 @@ async function handle(req: Request, ctx: Context) {
 				(b.comparePools !== undefined && typeof b.comparePools !== "boolean") || !validPolicy(b.policy))
 				return reply({ error: "Invalid preview inputs" }, 400);
 		}
-		if ((req.method === "GET" && (path === "markets" || path === "markets/trending" || path.startsWith("pools/") ||
+		if (req.method === "POST" && (path === "wallets/trading-summary" || path === "wallets/activity") &&
+			b.network !== undefined && b.network !== "devnet" && b.network !== "mainnet")
+			return reply({ error: "Select Mainnet or Devnet." }, 400);
+		if ((req.method === "GET" && (path === "devnet/pairs" || path === "markets" || path === "markets/trending" || path.startsWith("pools/") ||
 			path === "trade/tokens" || path === "liquidity/pools")) ||
 			(req.method === "POST" && (path.startsWith("wallets/") || path === "quotes/paper" || path === "trade/order" ||
-				path === "trade/execute" || path === "liquidity/position" ||
+				path === "trade/execute" || path === "liquidity/position" || path === "devnet/quote" ||
 				(path === "rehearsals" && b.mode === "live")))) {
 			const window = Math.floor(Date.now() / 60_000);
 			if (window !== providerWindow) {
@@ -142,6 +146,8 @@ async function handle(req: Request, ctx: Context) {
 			inFlight++;
 			providerSlot = true;
 		}
+		if (path === "devnet/pairs" && req.method === "GET") return reply(await testPairs());
+		if (path === "devnet/quote" && req.method === "POST") return reply(await testQuote(b));
 		if (path === "markets" && req.method === "GET")
 			return reply(await markets(url.searchParams.get("mint") || ""));
 		if (path === "markets/trending" && req.method === "GET")

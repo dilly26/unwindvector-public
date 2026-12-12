@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState, useEffect, useRef } from "react";
 import { defaults } from "../lib/engine";
 import { api } from "./client";
@@ -72,15 +72,16 @@ export default function Home() {
 	const panel = useRef<HTMLElement>(null),
 		out = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		const linkedPool = new URLSearchParams(window.location.search).get("pool");
-		if (linkedPool && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(linkedPool)) {
+		const requestedPool = new URLSearchParams(window.location.search).get("pool");
+		const linkedPool = requestedPool && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(requestedPool) ? requestedPool : "";
+		if (linkedPool) {
 			P(linkedPool);
 			R("LP");
 			M("live");
 		}
 		api("settings")
 			.then((v) => {
-				if (!linkedPool) P(v.pool);
+				if (!linkedPool) P(current => current || v.pool || "");
 				S(v.saving);
 				setMarketsEnabled(v.marketsEnabled === true);
 				setLivePreviewEnabled((v.livePreviewEnabled ?? v.marketsEnabled) === true);
@@ -114,11 +115,16 @@ export default function Home() {
 		E("");
 		V(null);
 		O(null);
+		F({ ...initial });
+		U(false);
+		H(false);
+		setComparePools(false);
+		setCheckTrades(false);
 	}
 	function roleSelect(r: Role) {
+		if (r === role) return;
 		reset();
 		R(r);
-		F({ ...initial });
 	}
 	function edit(values: Partial<typeof initial>) {
 		F((current) => ({ ...current, ...values }));
@@ -126,7 +132,7 @@ export default function Home() {
 		E("");
 	}
 	function open(m: string) {
-		reset();
+		if (m !== mode) reset();
 		M(m);
 		panel.current?.scrollIntoView();
 		panel.current?.focus({ preventScroll: true });
@@ -264,7 +270,7 @@ export default function Home() {
 					{marketsEnabled && <p>Discover trending Solana pools. Prices, 24-hour change, volume and reported reserves are supplied by CoinGecko. Select a pool to check whether it is supported.</p>}
 					{marketChecked && <p>Last checked {marketChecked.toLocaleTimeString()}{marketsEnabled ? " · Refreshes every 60 seconds while this page is open" : ""}. Prices may change between updates.</p>}
 					{marketError && <p role="alert" className="error">{marketError}</p>}
-					{trending.length > 0 && <><div className="scroll"><table><thead><tr><th>Pool</th><th>Base price USD</th><th>24h change</th><th>24h volume USD</th><th>Reported reserves USD</th><th>24h buys / sells</th><th>Action</th></tr></thead><tbody>{trending.map(m => <tr key={m.address}><td>{m.name}</td><td>{m.priceUsd ?? "Unavailable"}</td><td>{m.change24h == null ? "Unavailable" : m.change24h + "%"}</td><td>{m.volume24hUsd == null ? "Unavailable" : fmt(Number(m.volume24hUsd))}</td><td>{m.reserveUsd == null ? "Unavailable" : fmt(Number(m.reserveUsd))}</td><td>{m.buys24h == null || m.sells24h == null ? "Unavailable" : m.buys24h + " / " + m.sells24h}</td><td><button onClick={() => { reset(); P(m.address); M("live"); panel.current?.scrollIntoView(); }}>Select</button></td></tr>)}</tbody></table></div><p>Data by <a href="https://www.coingecko.com/">CoinGecko</a>. Values are market context and may change.</p></>}
+					{trending.length > 0 && <><div className="scroll"><table><thead><tr><th>Pool</th><th>Base price USD</th><th>24h change</th><th>24h volume USD</th><th>Reported reserves USD</th><th>24h buys / sells</th><th>Action</th></tr></thead><tbody>{trending.map(m => <tr key={m.address}><td>{m.name}</td><td>{m.priceUsd ?? "Unavailable"}</td><td>{m.change24h == null ? "Unavailable" : m.change24h + "%"}</td><td>{m.volume24hUsd == null ? "Unavailable" : fmt(Number(m.volume24hUsd))}</td><td>{m.reserveUsd == null ? "Unavailable" : fmt(Number(m.reserveUsd))}</td><td>{m.buys24h == null || m.sells24h == null ? "Unavailable" : m.buys24h + " / " + m.sells24h}</td><td><button disabled={busy} onClick={() => { reset(); P(m.address); M("live"); panel.current?.scrollIntoView(); }}>Select</button></td></tr>)}</tbody></table></div><p>Data by <a href="https://www.coingecko.com/">CoinGecko</a>. Values are market context and may change.</p></>}
 				</section>
 				<section id="planner" tabIndex={-1} ref={panel}>
 					<div className="sectionhead">
@@ -342,6 +348,7 @@ export default function Home() {
 											value={wallet}
 											onChange={(e) => {
 												W(e.target.value);
+												if (obs) edit({ token: "", lp: "", burn: "", cash: "0" });
 												O(null);
 											}}
 										/>
@@ -358,7 +365,7 @@ export default function Home() {
 											Solana token mint
 											<input
 												value={mint}
-												onChange={(e) => Mint(e.target.value)}
+												onChange={(e) => { Mint(e.target.value); C([]); }}
 											/>
 										</label>
 										<button
@@ -411,7 +418,7 @@ export default function Home() {
 										</div>
 										<button type="button" className="light" onClick={() => edit({
 											token: human(obs.token, obs.tokenDecimals), cash: human(obs.cash, 6),
-											...(role !== "Trade" ? { lp: human(obs.lp, obs.lpDecimals) } : {}),
+											...(role !== "Trade" ? { lp: human(obs.lp, obs.lpDecimals), burn: "0" } : {}),
 										})}>Use wallet balances</button>
 									</div>}
 								</div>

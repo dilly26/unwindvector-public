@@ -96,6 +96,8 @@ test("wallet picker filters by Solana network and routes Devnet reads separately
 	await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Mainnet Wallet", exact: true })).toBeVisible();
 	await page.getByLabel("Solana network").selectOption("devnet");
+	await expect(page.getByRole("heading", { name: "Solana test account" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Liquidity pools" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Mainnet Wallet", exact: true })).toHaveCount(0);
 	await page.getByRole("button", { name: "Devnet Wallet", exact: true }).click();
 	await expect(page.getByText(/Devnet balance.*2.00 SOL/)).toBeVisible();

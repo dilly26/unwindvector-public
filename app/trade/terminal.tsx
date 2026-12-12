@@ -85,6 +85,7 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 	const [connecting, setConnecting] = useState(false);
 	const [now, setNow] = useState(0);
 	const [balances, setBalances] = useState<Balance | null>(null);
+	const [balanceFailed, setBalanceFailed] = useState(false);
 	const [result, setResult] = useState<{ swap: SwapResult; received: TradeToken } | null>(null);
 	const currentConnection = useRef<Connection | null>(null);
 	const pairEdited = useRef(false);
@@ -127,15 +128,17 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 	}, [quote]);
 	useEffect(() => {
 		if (!connection) return;
+		setBalanceFailed(false);
 		let active = true;
 		api("wallets/trading-summary", { owner: connection.account.address, network }).then((value: Balance) => {
 			if (active) setBalances(value);
-		}).catch(() => {});
+		}).catch(() => { if (active) setBalanceFailed(true); });
 		const events = connection.wallet.features["standard:events"] as Events | undefined;
 		const unsubscribe = events?.on("change", ({ accounts }) => {
 			if (!accounts || accounts.some((account) => account.address === connection.account.address && account.chains.includes(chain))) return;
 			currentConnection.current = null;
 			setConnection(null);
+			setResult(null);
 			setBalances(null);
 			setQuote(null);
 			setMessage("Wallet account changed. Reconnect to review a new order.");
@@ -178,7 +181,7 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 	async function disconnect() {
 		const previous = currentConnection.current;
 		currentConnection.current = null;
-		setConnection(null); setBalances(null); clearReview();
+		setConnection(null); setBalances(null); setResult(null); clearReview();
 		const feature = previous?.wallet.features["standard:disconnect"] as { disconnect: () => Promise<void> } | undefined;
 		try { await feature?.disconnect(); } catch { setMessage("The extension could not complete disconnect."); }
 	}
@@ -227,12 +230,14 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 			setPending("execute");
 			submitted = true;
 			const response: SwapResult = await api("trade/execute", { token: quote.token, signedTransaction });
+			if (currentConnection.current !== active) return;
 			setResult({ swap: response, received: output });
-			if (response.status === "confirmed" && currentConnection.current === active) {
+			if (response.status === "confirmed") {
+				setBalanceFailed(false);
 				setBalances(null);
 				api("wallets/trading-summary", { owner: active.account.address }).then((balances: Balance) => {
 					if (currentConnection.current === active) setBalances(balances);
-				}).catch(() => {});
+				}).catch(() => { if (currentConnection.current === active) setBalanceFailed(true); });
 			}
 		} catch {
 			setMessage(submitted ? "The submission outcome could not be confirmed. Check wallet activity before preparing another swap."
@@ -254,7 +259,7 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 	return <>
 		<header className="trade-header">
 			<Link className="brand" href="/"><img src="/icon.png" width="32" height="32" alt="" />UnwindVector</Link>
-			<nav aria-label="Main navigation"><Link href="/coins">Coin explorer</Link><Link href="/#planner">Unwind Preview</Link><a href="#liquidity">Liquidity pools</a></nav>
+			<nav aria-label="Main navigation"><Link href="/coins">Coin explorer</Link><Link href="/#planner">Unwind Preview</Link>{network === "mainnet" && <a href="#liquidity">Liquidity pools</a>}</nav>
 			<div className="trade-wallet">
 				<label>Solana network
 					<select value={network} disabled={connecting || busy} onChange={(event) => {
@@ -282,9 +287,11 @@ export default function TradeTerminal({ initialMint }: { initialMint?: string })
 				{message && <p role="alert" className="error">{message}</p>}
 			</section>}
 			<div className="terminal-heading">
-				<div><h1>Swap Solana tokens</h1><p>Choose two tokens and check the route, fees and minimum output before trading.</p></div>
+				{network === "devnet" ? <h1>Solana test account</h1> :
+					<div><h1>Swap Solana tokens</h1><p>Choose two tokens and check the route, fees and minimum output before trading.</p></div>}
 				<span className="chain">Solana {networkLabel}</span>
 			</div>
+			{connection && balanceFailed && <p role="status">Wallet balance unavailable. Reconnect to retry or check Solana Explorer.</p>}
 			{network === "devnet" ? <section className="trade-section" aria-label="Devnet wallet">
 				<h2>Devnet wallet</h2>
 				<p>Use Devnet to check test SOL and wallet activity. Switch to Mainnet for Jupiter quotes, swaps, and liquidity pools.</p>

@@ -3,6 +3,31 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke-test the standalone image
+        env:
+          APP_IMAGE: unwindvector:check
+          CADDY_IMAGE: caddy:2
+          SITE_DOMAIN: example.org
+          RUNTIME_ENV_FILE: ${{ github.workspace }}/.env.example
+        run: |
+          docker compose config --quiet
+          docker compose -f deploy/compose.shared.yaml config --quiet
+          docker run --rm -e SITE_DOMAIN -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile
+          docker build --build-arg RELEASE_SHA="$GITHUB_SHA" -t unwindvector:check .
+          docker run -d --name desk --read-only --tmpfs /tmp:size=32m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus 1 --pids-limit 128 \
+            -p 127.0.0.1:3101:3000 -e APP_ORIGIN=http://127.0.0.1:3101 \
+            -e DATA_MODE=practice -e ENABLE_LIVE_SWAPS=false -e ENABLE_PRIVATE_SAVES=false unwindvector:check
+          trap 'docker logs desk; docker rm -f desk' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:3101/api/health/live
+          for path in / /coins /trade; do
+            curl -fsS "http://127.0.0.1:3101$path" -o /dev/null
+          done
   verify:
     runs-on: ubuntu-latest
     steps:

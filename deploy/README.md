@@ -23,6 +23,8 @@ Transfer the image and checksum over authenticated SSH. Verify the checksum and 
 
 ## Configure the VM
 
+Run database migrations and live verification from a trusted full checkout of the same release with Node 24 and dependencies installed. The runtime image omits the operator scripts and schema. Run migrations before starting live mode and verify after HTTPS is available.
+
 Use an owner-readable `/etc/unwindvector/runtime.env`. Set `APP_ORIGIN` and `PUBLIC_SITE_ORIGIN` to the exact public HTTPS origin without a trailing slash. Practice mode works with `DATA_MODE=practice`. The app uses Postgres for shared quotas where configured. For separate database roles, grant the runtime role `USAGE` on the application schema and `SELECT`, `INSERT`, and `UPDATE` on `quotas` after migration. Ensure both roles resolve the same schema and can connect with certificate verification.
 
 Coin explorer works independently of Solana. For steady use, set `COINGECKO_DEMO_API_KEY` or `COINGECKO_API_KEY` in the runtime file. The Pro key takes precedence. Live Unwind Preview needs a Pro key, `DATA_MODE=live`, an HTTPS `SOLANA_RPC_URL`, a migrated `DATABASE_URL`, and a verified `LIVE_POOL_ADDRESS` for the initial direct token/USDC pool. Use a separate `DATABASE_MIGRATION_URL` to run `npm run db:migrate`. Keep migrations credentials out of the runtime.

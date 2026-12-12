@@ -1,6 +1,20 @@
 # UnwindVector
 
-UnwindVector brings live cryptocurrency prices, Solana token trading and liquidity planning into one app.
+Can a treasury raise 187 USDC if other liquidity providers withdraw first? UnwindVector models how an LP redemption changes the reserves available for the next sale.
+
+**Try it without a wallet.** Open **Treasury → Practice example → Load worked example**, then run the preview. The fictional position raises 190.91 USDC normally and 184.62 USDC after the liquidity shock. Change the cash floor to 180 and run again. The stressed position now clears the target by 4.62 USDC.
+
+![UnwindVector position workspace](docs/desk.png)
+
+![Practice receipt comparing baseline and stressed proceeds](docs/comparison.png)
+
+## How CoinGecko API is used
+
+CoinGecko supplies market rankings, coin charts and Solana pool discovery. In a configured live preview, token and USDC prices provide a reference for the modeled sale. The receipt compares proceeds with that reference so you can judge the cost of exiting. Practice uses synthetic inputs.
+
+## How Solana is used
+
+Live previews read confirmed Solana pool reserves and fee settings. On Mainnet, select **Connect wallet** to choose a detected compatible wallet. Devnet supports test SOL balances and activity. Paper quotes use Mainnet routes and do not move funds or maintain a virtual portfolio.
 
 ## Explore coins
 
@@ -23,5 +37,7 @@ Open **Unwind Preview** and choose **Liquidity provider** to see what a redempti
 Connect your wallet, then select **Watch wallet activity**. Open a transaction in Solana Explorer to review its on-chain status.
 
 ## Run or deploy
+
+The practice preview runs without keys. For live settings, copy [.env.example](.env.example) to a private .env.local file and follow the runbook. Keep credentials out of Git.
 
 Use Node.js 24. Run `npm ci` and `npm run dev`, then open [localhost:3000](http://localhost:3000). See the [full user guide](USER_GUIDE.md) and [cloud deployment runbook](deploy/README.md).

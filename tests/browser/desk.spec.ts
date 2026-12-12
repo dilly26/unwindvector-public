@@ -29,7 +29,8 @@ test("guest treasury, editable receipt, trader and LP", async ({ page }) => {
 	await run.click();
 	await expect(page.getByText(/Cushion of 4.62/)).toBeVisible();
 	await page.getByRole("button", { name: /Spot trader/ }).click();
-	await enterPosition(page, "Trade");
+	await page.getByRole("button", { name: "Load worked example" }).click();
+	await expect(page.getByLabel("Token holdings")).toHaveValue("100");
 	await run.click();
 	await expect(page.getByText(/Tested sizes/)).toBeVisible();
 	await page.getByRole("button", { name: /Liquidity provider/ }).click();

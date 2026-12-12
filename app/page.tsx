@@ -327,10 +327,11 @@ export default function Home() {
 							</div>
 							{mode === "practice" && <div className="position-practice">
 								<p>Practice uses a fictional pool and a token priced at 1 USDC.</p>
-								{role !== "Trade" && <button type="button" className="light" onClick={() => {
+								<button type="button" className="light" onClick={() => {
 									U(false);
-									edit({ ...initial, token: "0", lp: "100", burn: "100", floor: "187", withdrawBps: "50", cap: "100" });
-								}}>Load worked example</button>}
+									const spot = role === "Trade";
+									edit({ ...initial, token: spot ? "100" : "0", lp: spot ? "0" : "100", burn: spot ? "0" : "100", floor: spot ? "87" : "187", withdrawBps: "50", cap: "100" });
+								}}>Load worked example</button>
 							</div>}
 							{mode === "live" && (
 								<div className="live">

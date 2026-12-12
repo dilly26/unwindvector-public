@@ -1,3 +1,4 @@
+import { networkInterfaces } from "node:os";
 import { amount, defaults, practice, replay, VERSION, type Policy } from "../../../lib/engine";
 import { budget, compareSpotPools, reconcileRecentTrades, snapshot, markets, holdings, history, trendingMarkets, walletSummary } from "../../../lib/providers";
 import { privateApi } from "../../../lib/private";
@@ -18,6 +19,17 @@ const isLoopback = (hostname: string) => ["localhost", "127.0.0.1", "[::1]"].inc
 function validRequestOrigin(requested: string | null, url: URL, host: string | null) {
 	const configured = process.env.APP_ORIGIN;
 	if (configured && requested === configured) return true;
+	if (process.env.NODE_ENV === "development" && requested) {
+		const source = URL.parse(requested);
+		const server = configured ? URL.parse(configured) : url;
+		if (source && server && isLoopback(server.hostname) && source.origin === requested &&
+			source.host === host && source.protocol === server.protocol && source.port === server.port) {
+			if (isLoopback(source.hostname)) return true;
+			if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(source.hostname))
+				return Object.values(networkInterfaces()).some(entries =>
+					entries?.some(entry => entry.family === "IPv4" && entry.address === source.hostname));
+		}
+	}
 	if (!configured) return requested === url.origin && isLoopback(url.hostname);
 	const local = URL.parse(configured);
 	const origin = requested ? URL.parse(requested) : null;

@@ -1,65 +1,73 @@
 # UnwindVector user guide
 
-UnwindVector helps you explore Solana markets and preview how a token sale or liquidity withdrawal could affect the amount of USDC you receive. **Unwind Preview** compares the same position under two pool conditions and shows the steps behind each result.
+## Try a treasury preview
 
-## Open the app
+1. Open **Unwind Preview** and choose **Treasury**.
+2. Select **Practice example**, then **Load worked example**.
+3. Choose **Run preview**. Compare the cash available under normal conditions with the cash available after other liquidity providers withdraw.
+4. In this fictional example, the baseline of 190.91 USDC clears the 187 USDC target. The stressed result of 184.62 USDC falls short by 2.38 USDC.
+5. Change **Cash floor** to 180 and run the preview again. The stressed result now exceeds the target by 4.62 USDC.
 
-Visit the address supplied by your operator. If the app is running on your computer, open [http://localhost:3000](http://localhost:3000).
+You can run previews without signing a transaction. A preview never sells tokens or withdraws liquidity.
 
-You can explore and use Unwind Preview without connecting a wallet. The practice example uses a fictional pool and token. Live pool data requires the app operator to configure the market-data and Solana services.
+## Explore coins
 
-## Explore markets
+1. Open **Coin explorer**. Choose a display currency and search by coin name or ticker.
+2. Select a coin and a chart period. Move your pointer or finger along the price line to inspect prices. You can also focus the chart and use the arrow keys.
+3. Select the star to save the coin to this browser's watchlist. Select it again to remove the coin.
+4. If a delay warning appears, refresh the page before relying on the displayed prices.
 
-Open **Coin explorer** to browse ranked cryptocurrencies, search by name or ticker, and change the display currency. Select a coin for its market statistics, short project overview, and price history. Move across the chart with a mouse or touch, scroll horizontally over the chart, or focus it and use the arrow keys. Switch periods to see longer histories. Use the star to add a coin to the watchlist saved in this browser. A delay message appears if the app has to show the last available data.
+## Preview your own position
 
-### Solana pools
+1. On the home page, find **Explore live pools**. Choose **Load markets** or **Refresh prices** if available.
+2. Review the price, volume and reserves. Choose **Select** beside a pool to open **Live pool**. If the pool is unsupported, try another direct token/USDC pool.
+3. Choose **Spot trader** to model a token sale, **Liquidity provider** to include a redemption, or **Treasury** to include starting cash and a cash target.
+4. Enter amounts manually or paste your **public wallet address** into **Solana Wallet**. Choose **Read holdings**, then **Use wallet balances**. Check the amounts before continuing.
+5. Enter zero for amounts that do not apply. Keep **LP units to redeem** at or below the liquidity provider (LP) units you hold.
+6. Set the limits below, then choose **Run preview**.
 
-1. Open the home page and find **Explore live pools**.
-2. When live data is configured, the list loads and refreshes every 60 seconds while the page is visible. Use **Refresh prices** to request an update.
-3. Review the pool's base-token USD price, 24-hour change, volume, reported reserves and available buy/sell counts. The last-check time shows when the app last received the list.
-4. Choose **Select** to use a pool in Unwind Preview. The app checks whether the pool is supported when you run the calculation.
+| Field | What to enter |
+| --- | --- |
+| Cash floor | The minimum cash you want left after costs. Select **Use a USD-equivalent floor** for a dollar target. |
+| Outside LP withdrawal | The percentage of other providers' liquidity to remove in the stress scenario. |
+| Maximum sale cost | The largest percentage shortfall you will accept between the reference value and modeled sale proceeds. |
+| Cost buffer | The USDC amount to set aside for additional costs. |
 
-Market data is supplied by CoinGecko. If a refresh fails, use the displayed message and last-check time to assess the information on screen.
+Compare the baseline and stressed results. Open **View calculation & source evidence** to check the reference prices, proceeds and costs. If a value is unavailable, leave it out of your decision until you can verify it. Choose **Print receipt** to keep a copy.
 
-## Use Unwind Preview
+## Connect a wallet
 
-1. Choose your role. **Spot trader** models a token sale. **Liquidity provider** adds an LP redemption. **Treasury** combines holdings with a USDC or USD cash target.
-2. Choose **Practice example** to explore the calculator or **Live pool** to enter a supported Raydium CPMM pool address. Live calculations currently use a direct token/USDC pair with supported classic SPL settings.
-3. Enter your values:
-   - **Token holdings** is the amount of the selected token to include.
-   - **LP units held** is your LP balance. **LP units to redeem** is the portion you want to withdraw.
-   - **Cash floor** is the amount of USDC, or the USD equivalent if selected, that you want available after the modeled actions and buffer.
-   - **Outside LP withdrawal** is the percentage of eligible outside liquidity removed in the stress scenario.
-   - **Maximum sale cost** is the maximum difference you accept between the token's reference value and modeled sale proceeds, expressed as a percentage.
-4. Enter zero when a field does not apply. In practice mode, **Load worked example** fills the Liquidity Provider or Treasury form. In live mode, enter your public address in **Solana Wallet**. Use **Choose a pool for the preview** to change the pool, then select **Read holdings**. Choose **Use wallet balances** to copy the observed amounts into editable fields.
-5. Treasury shows starting USDC, the cost buffer and the USD-equivalent option beside the cash floor. Use **Advanced assumptions** for token sale share, an earlier outside sale, and a USDC/USD haircut.
-6. Choose **Run preview**. The baseline and stressed cards show modeled cash after the buffer, your cash-floor result and the modeled sale cost. Changing an input clears the result so you can run it again.
-7. Liquidity Provider shows the LP units redeemed and remaining, token and USDC released, and the tokens sold or retained. Treasury shows a cash bridge with starting cash, each source of proceeds, and the buffer. Open **View calculation & source evidence** to compare the reference price, reference value, modeled sale proceeds, and sale cost. Live prices must pass the freshness checks for a sale-cost verdict.
+1. Open **Trading terminal** and choose **Solana network**. Use **Mainnet** for quotes, trading and liquidity pools. Use **Devnet** to check test SOL balances and activity.
+2. Choose **Connect wallet**, select a compatible wallet and confirm the account in your wallet. If the list is empty, enable your wallet extension or open the site in your wallet's browser.
+3. Check the account and network. Reconnect after switching networks. Choose **Disconnect** when finished.
 
-For the fictional pool, the illustrated scenario uses 0 token holdings, 100 LP units held, 100 LP units to redeem, a 187 USDC floor, 50% outside LP withdrawal and a 100% maximum sale cost. It produces approximately 190.91 USDC at baseline and 184.62 USDC under stress. You can enter different values to explore another scenario.
+Never enter a recovery phrase or private key into UnwindVector.
 
-## Trading terminal
+## Review a paper quote
 
-Choose **Trading terminal** and select your pay and receive tokens. Search either side by name, ticker or mint. Use **Flip token pair** to reverse the direction. Jupiter supplies routes based on the selected Solana tokens, available liquidity and amount.
+1. On **Mainnet**, choose **Paper trading**. No wallet is required.
+2. Select **Pay token** and **Receive token**. Search by name, ticker or token address. Verify each token before continuing.
+3. Enter **You pay** and **Slippage tolerance (%)**. Choose **Review paper quote**.
+4. Compare the estimated output, minimum output, price impact and fees. Change the amount and request another quote to compare sizes. If no route is available, try a different amount or pair.
 
-Use **Solana network** to select Mainnet or Devnet, then choose **Connect wallet** to see the installed Wallet Standard wallets that support your selection. Devnet shows test SOL and activity on the Devnet Explorer. Choose Mainnet for Jupiter quotes, swaps, and liquidity pools.
+Paper quotes do not move funds or create a virtual portfolio.
 
-1. Enter the amount and slippage, then choose **Review paper quote** to see the estimate, minimum output, route and fees without submitting a transaction.
-2. For **Live swap**, choose **Connect wallet** and select a compatible Solana mainnet account. Review the live order, select **Sign and submit swap**, then approve the transaction in your wallet. A quoted order expires, so review a new one if it is no longer valid.
-3. Follow the result link to Solana Explorer. If the app cannot confirm the outcome, check wallet activity before placing another order. Never enter your recovery phrase into UnwindVector.
+## Submit a live swap
 
-## Provide liquidity and watch activity
+1. If **Live swap** is available, connect your Mainnet wallet and select that mode.
+2. Confirm the pair, amount and slippage tolerance. Choose **Review live swap**.
+3. Check the minimum output and fees. Request a fresh quote if the order has expired.
+4. Choose **Sign and submit swap** only when ready to use real funds. Review the transaction in your wallet before approving.
+5. Open the result in Solana Explorer. If the outcome is unclear, check **Wallet activity** before submitting another swap.
 
-In the trading terminal, open **Liquidity pools** to explore Raydium CPMM pools or find pools for your selected pair. Review the swap fee, the portion of the fee allocated to LPs and recent pool activity. Connect your wallet to check the LP units it holds in the selected pool. **Add liquidity on Raydium** opens that pool for a wallet-approved deposit. **Manage or withdraw on Raydium** opens the portfolio. LP trading fees accrue in pool reserves and are reflected in what the LP tokens redeem. The 24-hour illustration estimates your share of past fees using your current wallet LP share. It excludes staked LP and does not measure realized earnings.
+## Manage liquidity
 
-For the connected wallet, select **Watch wallet activity** to load recent confirmed transactions. Use their links to inspect them in Solana Explorer. Pause or refresh the watcher from the same panel.
+1. On Mainnet, open **Liquidity pools**. Choose **Explore pools** or filter by your selected token pair.
+2. Select **Review** beside a pool. Check its liquidity, swap fee and the portion allocated to liquidity providers.
+3. Connect your wallet and select **Check my LP position**. The 24-hour fee illustration uses your current share and past activity. It excludes staked LP units and does not guarantee earnings.
+4. Choose **Add liquidity on Raydium** or **Manage or withdraw on Raydium**. Review the pool, amounts and fees on Raydium before approving any changes in your wallet.
+5. Return to UnwindVector and select **Refresh my LP position**.
 
-## Saving and printing
+## Check wallet activity
 
-When private saving has been enabled by the operator, **Private runs** offers wallet sign-in and lets you save, reopen or delete a preview. Saving requires a signed wallet message. You can print a displayed result using **Print receipt**.
-
-## When data is unavailable
-
-If live markets, wallet balances or quotes are unavailable, check the message shown in the app. The operator may need to configure or restore the relevant provider. You can continue using the fictional practice example independently.
-
-The preview uses the inputs, pool state and source times shown in its receipt. Review those details and any unknown network or account costs when using the result to make a decision.
+Connect the wallet on the network you used. Select **Watch wallet activity**, then **Refresh activity** to check recent confirmed transactions. Open a transaction in Solana Explorer to inspect its status.

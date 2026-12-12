@@ -1,5 +1,7 @@
 # UnwindVector
 
+[Read the step-by-step user guide](USER_GUIDE.md)
+
 Can a treasury raise 187 USDC if other liquidity providers withdraw first? UnwindVector models how an LP redemption changes the reserves available for the next sale.
 
 **Try it without a wallet.** Open **Treasury → Practice example → Load worked example**, then run the preview. The fictional position raises 190.91 USDC normally and 184.62 USDC after the liquidity shock. Change the cash floor to 180 and run again. The stressed position now clears the target by 4.62 USDC.
@@ -41,3 +43,7 @@ Connect your wallet, then select **Watch wallet activity**. Open a transaction i
 The practice preview runs without keys. For live settings, copy [.env.example](.env.example) to a private .env.local file and follow the runbook. Keep credentials out of Git.
 
 Use Node.js 24. Run `npm ci` and `npm run dev`, then open [localhost:3000](http://localhost:3000). See the [full user guide](USER_GUIDE.md) and [cloud deployment runbook](deploy/README.md).
+
+## Copyright
+
+© 2026 UnwindVector contributors. This notice covers original project contributions. Third-party software, data and trademarks remain subject to their respective rights and terms.

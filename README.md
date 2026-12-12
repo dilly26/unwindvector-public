@@ -1,6 +1,6 @@
 # UnwindVector
 
-[Read the step-by-step user guide](USER_GUIDE.md)
+[User guide](USER_GUIDE.md) · [GitHub repository](https://github.com/dilly26/unwindvector-public) · [Deployment guide](deploy/README.md)
 
 Can a treasury raise 187 USDC if other liquidity providers withdraw first? UnwindVector models how an LP redemption changes the reserves available for the next sale.
 
@@ -12,7 +12,7 @@ Can a treasury raise 187 USDC if other liquidity providers withdraw first? Unwin
 
 ## How CoinGecko API is used
 
-CoinGecko supplies market rankings, coin charts and Solana pool discovery. In a configured live preview, token and USDC prices provide a reference for the modeled sale. The receipt compares proceeds with that reference so you can judge the cost of exiting. Practice uses synthetic inputs.
+Market data provided by [CoinGecko](https://docs.coingecko.com/) powers coin rankings, price charts and Solana pool discovery. In a configured live preview, token and USDC prices provide a reference for the modeled sale. The receipt compares proceeds with that reference so you can judge the cost of exiting. Practice uses synthetic inputs.
 
 ## How Solana is used
 
@@ -37,6 +37,16 @@ Open **Unwind Preview** and choose **Liquidity provider** to see what a redempti
 ## Check wallet activity
 
 Connect your wallet, then select **Watch wallet activity**. Open a transaction in Solana Explorer to review its on-chain status.
+
+## Hackathon contributions since December 1, 2026
+
+- [Exit calculations](https://github.com/dilly26/unwindvector-public/commit/b556fdb1f9fd48958dc07fcbf742ffd4ba0a22e8) show how much of the token is sold, its reference value, USDC proceeds and sale cost in each scenario. The receipt includes the exact fractions used to check the limits.
+- [Solana wallet selection](https://github.com/dilly26/unwindvector-public/commit/04a563028a545450a2bca4a4060d20ecb81954d8) lets users choose a compatible wallet and separates Mainnet and Devnet reads.
+- [Devnet balances and Raydium paper trades](https://github.com/dilly26/unwindvector-public/commit/3f1d04e6211354404f8121582e6af472f832618d) let users inspect test balances and record a simulated trade without transferring funds.
+
+## Technology
+
+The app uses Next.js 16, React 19 and TypeScript on Node.js 24. It reads Solana data through RPC, requests quotes from Jupiter and uses Raydium pool data for liquidity estimates. Live Unwind Preview requires CoinGecko Pro, a Solana RPC endpoint, a verified pool and a migrated PostgreSQL database. The OCI deployment guide covers Docker Compose and HTTPS with Caddy.
 
 ## Run or deploy
 

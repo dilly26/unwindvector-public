@@ -24,8 +24,14 @@ jobs:
             -p 127.0.0.1:3101:3000 -e APP_ORIGIN=http://127.0.0.1:3101 \
             -e DATA_MODE=practice -e ENABLE_LIVE_SWAPS=false -e ENABLE_PRIVATE_SAVES=false unwindvector:check
           trap 'docker logs desk; docker rm -f desk' EXIT
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:3101/api/health/live
-          for path in / /coins /trade; do
+          for attempt in {1..60}; do
+            state=$(docker inspect -f '{{.State.Health.Status}}' desk)
+            if [ "$state" = healthy ]; then break; fi
+            if [ "$state" = unhealthy ]; then exit 1; fi
+            sleep 2
+          done
+          test "$state" = healthy
+          for path in /api/health/live / /coins /trade; do
             curl -fsS "http://127.0.0.1:3101$path" -o /dev/null
           done
   verify:

@@ -42,6 +42,13 @@ Open **Unwind Preview** and choose **Liquidity provider** to see what a redempti
 
 Connect your wallet, then select **Watch wallet activity**. Open a transaction in Solana Explorer to review its on-chain status.
 
+## Local setup
+
+Use Node.js 24. Clone this repository, enter the project directory, run `npm ci` and then `npm run dev`. Open [localhost:3000](http://localhost:3000). The practice example works without keys. For optional provider settings, copy [.env.example](.env.example) to `.env.local` and follow the [deployment guide](deploy/README.md). Keep credentials out of Git.
+
+## December 2026 hackathon work
+
+The [December update](https://github.com/dilly26/unwindvector-public/commit/3f1d04e6211354404f8121582e6af472f832618d) added Devnet wallet balances and Raydium paper trades. Users can inspect test balances and rehearse a trade without transferring funds.
 
 ## Copyright
 

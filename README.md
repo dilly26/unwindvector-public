@@ -42,21 +42,6 @@ Open **Unwind Preview** and choose **Liquidity provider** to see what a redempti
 
 Connect your wallet, then select **Watch wallet activity**. Open a transaction in Solana Explorer to review its on-chain status.
 
-## Hackathon contributions since December 1, 2026
-
-- [Exit calculations](https://github.com/dilly26/unwindvector-public/commit/b556fdb1f9fd48958dc07fcbf742ffd4ba0a22e8) show how much of the token is sold, its reference value, USDC proceeds and sale cost in each scenario. The receipt includes the exact fractions used to check the limits.
-- [Solana wallet selection](https://github.com/dilly26/unwindvector-public/commit/04a563028a545450a2bca4a4060d20ecb81954d8) lets users choose a compatible wallet and separates Mainnet and Devnet reads.
-- [Devnet balances and Raydium paper trades](https://github.com/dilly26/unwindvector-public/commit/3f1d04e6211354404f8121582e6af472f832618d) let users inspect test balances and record a simulated trade without transferring funds.
-
-## Technology
-
-The app uses Next.js 16, React 19 and TypeScript on Node.js 24. It reads Solana data through RPC, requests quotes from Jupiter and uses Raydium pool data for liquidity estimates. Live Unwind Preview requires CoinGecko Pro, a Solana RPC endpoint, a verified pool and a migrated PostgreSQL database. The OCI deployment guide covers Docker Compose and HTTPS with Caddy.
-
-## Run or deploy
-
-The practice preview runs without keys. For live settings, copy [.env.example](.env.example) to a private .env.local file and follow the runbook. Keep credentials out of Git.
-
-Use Node.js 24. Run `npm ci` and `npm run dev`, then open [localhost:3000](http://localhost:3000). See the [full user guide](USER_GUIDE.md) and [cloud deployment runbook](deploy/README.md).
 
 ## Copyright
 

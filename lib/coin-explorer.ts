@@ -73,7 +73,9 @@ function details(body: unknown, id: string) {
 	const links = record(coin.links).homepage;
 	const website = Array.isArray(links) ? links.map((link) => httpsUrl(link)).find(Boolean) ?? null : null;
 	const categories = (Array.isArray(coin.categories) ? coin.categories : [])
-		.map((category) => str(category, 100)).filter(Boolean).slice(0, 4);
+		.map((category) => str(category, 100))
+		.filter((category) => category && !/\bFTX\b/i.test(category))
+		.slice(0, 4);
 	let solanaMint: string | null = null;
 	try { solanaMint = id === "solana" ? solMint : address(record(coin.platforms).solana); } catch {}
 	return Object.fromEntries(currencies.map((currency): [Currency, CoinDetails] => {

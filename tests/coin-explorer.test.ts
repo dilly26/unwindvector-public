@@ -38,6 +38,7 @@ test("coin profiles share one Pro lookup across currencies and project only expe
 		assert.equal(new Headers(options?.headers).get("x-cg-pro-api-key"), "pro-fixture");
 		return Response.json({
 			...bitcoin, image: { small: "https://bad.example/image.png" }, description: { en: "<p>A coin</p>" },
+			categories: ["Layer 1", "FTX Holdings", "DeFi", "ftx", "Payments", "Other", "Extra"],
 			links: { homepage: ["javascript:alert(1)", "https://bitcoin.org/"] },
 			market_data: { current_price: { usd: 100, inr: 7000 }, price_change_percentage_24h: 0 },
 		});
@@ -53,6 +54,8 @@ test("coin profiles share one Pro lookup across currencies and project only expe
 	assert.equal(dollars.data.image, null);
 	assert.equal(dollars.data.website, "https://bitcoin.org/");
 	assert.equal(dollars.data.description, "A coin");
+	assert.deepEqual(dollars.data.categories, ["Layer 1", "DeFi", "Payments", "Other"]);
+	assert.deepEqual(rupees.data.categories, dollars.data.categories);
 });
 
 test("coin explorer bounds inputs and sanitizes historical points before returning them", async () => {
